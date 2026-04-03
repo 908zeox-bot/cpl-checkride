@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Checkride">
+<title>Commercial Checkride</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #141928;
+    --surface2: #1e2640;
+    --accent: #2d6a9f;
+    --accent2: #3d8fd4;
+    --text: #f0f4ff;
+    --text2: #8a9cc0;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --yellow: #f39c12;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  /* HEADER */
+  .header { background: var(--surface); padding: 14px 20px 12px; text-align: center; border-bottom: 1px solid var(--surface2); position: sticky; top: 0; z-index: 100; }
+  .header h1 { font-size: 17px; font-weight: 700; color: var(--accent2); letter-spacing: 0.5px; }
+  .header p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  /* HOME SCREEN */
+  #home { padding: 20px 16px; }
+  .stats-bar { display: flex; gap: 12px; margin-bottom: 20px; }
+  .stat { flex: 1; background: var(--surface); border-radius: var(--radius); padding: 14px; text-align: center; }
+  .stat .num { font-size: 28px; font-weight: 700; color: var(--accent2); }
+  .stat .lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin: 0 0 10px; }
+  .study-all-btn { width: 100%; background: var(--accent); color: white; border: none; border-radius: var(--radius); padding: 18px; font-size: 18px; font-weight: 700; cursor: pointer; margin-bottom: 20px; letter-spacing: 0.3px; }
+  .study-all-btn:active { opacity: 0.85; }
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .cat-btn { background: var(--surface); border: 1px solid var(--surface2); border-radius: var(--radius); padding: 16px 12px; text-align: left; cursor: pointer; transition: border-color 0.15s; }
+  .cat-btn:active { background: var(--surface2); }
+  .cat-btn .cat-icon { font-size: 24px; margin-bottom: 6px; }
+  .cat-btn .cat-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; }
+  .cat-btn .cat-count { font-size: 11px; color: var(--text2); margin-top: 3px; }
+  .mastered { border-color: var(--green) !important; }
+  .reset-btn { width: 100%; background: transparent; border: 1px solid var(--surface2); border-radius: var(--radius); padding: 14px; color: var(--text2); font-size: 14px; cursor: pointer; }
+  .reset-btn:active { background: var(--surface2); }
+
+  /* STUDY SCREEN */
+  #study { display: none; padding: 0; min-height: 100vh; flex-direction: column; }
+  .study-header { background: var(--surface); padding: 12px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--surface2); }
+  .back-btn { background: none; border: none; color: var(--accent2); font-size: 22px; cursor: pointer; padding: 4px 8px 4px 0; }
+  .study-cat { font-size: 14px; font-weight: 600; flex: 1; }
+  .study-count { font-size: 13px; color: var(--text2); }
+  .progress-bar { height: 3px; background: var(--surface2); }
+  .progress-fill { height: 100%; background: var(--accent); transition: width 0.3s; }
+  .card-area { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px 16px; min-height: calc(100vh - 180px); }
+  .card-scene { width: 100%; max-width: 500px; perspective: 1000px; }
+  .card { width: 100%; min-height: 320px; position: relative; transform-style: preserve-3d; transition: transform 0.4s ease; cursor: pointer; border-radius: 20px; }
+  .card.flipped { transform: rotateY(180deg); }
+  .card-face { position: absolute; width: 100%; min-height: 320px; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 20px; padding: 28px 24px; display: flex; flex-direction: column; justify-content: center; }
+  .card-front { background: var(--surface); border: 1px solid var(--surface2); }
+  .card-back { background: var(--surface2); border: 1px solid var(--accent); transform: rotateY(180deg); }
+  .card-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
+  .card-text { font-size: 20px; font-weight: 500; line-height: 1.5; color: var(--text); }
+  .card-back .card-text { font-size: 18px; color: #d0f0ff; }
+  .tap-hint { font-size: 12px; color: var(--text2); text-align: center; margin-top: 12px; }
+  .action-area { padding: 16px; display: flex; gap: 12px; background: var(--bg); }
+  .action-btn { flex: 1; padding: 16px; border: none; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn-learning { background: rgba(231,76,60,0.15); color: var(--red); border: 1px solid rgba(231,76,60,0.3); }
+  .btn-learning:active { background: rgba(231,76,60,0.3); }
+  .btn-got { background: rgba(46,204,113,0.15); color: var(--green); border: 1px solid rgba(46,204,113,0.3); }
+  .btn-got:active { background: rgba(46,204,113,0.3); }
+  .swipe-hint { text-align: center; font-size: 11px; color: var(--text2); padding: 0 16px 12px; }
+  .flash-green { animation: flashGreen 0.3s ease; }
+  .flash-red { animation: flashRed 0.3s ease; }
+  @keyframes flashGreen { 0%,100%{background:var(--surface)} 50%{background:rgba(46,204,113,0.25)} }
+  @keyframes flashRed { 0%,100%{background:var(--surface)} 50%{background:rgba(231,76,60,0.25)} }
+
+  /* END SCREEN */
+  #end { display: none; padding: 40px 20px; text-align: center; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; }
+  .end-icon { font-size: 64px; margin-bottom: 20px; }
+  .end-title { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+  .end-sub { font-size: 16px; color: var(--text2); margin-bottom: 32px; }
+  .end-score { background: var(--surface); border-radius: 20px; padding: 24px; margin-bottom: 24px; width: 100%; max-width: 320px; }
+  .end-score .big { font-size: 52px; font-weight: 800; color: var(--green); }
+  .end-score .of { font-size: 18px; color: var(--text2); }
+  .end-btn { width: 100%; max-width: 320px; padding: 16px; border-radius: 14px; border: none; font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+  .end-btn-primary { background: var(--accent); color: white; }
+  .end-btn-secondary { background: var(--surface); color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1>✈️ Commercial Checkride — KAPA 4/28</h1>
+  <p>David Shull · Cirrus SR22T G6 · Luke checkpoint 4/15</p>
+</div>
+
+<!-- HOME -->
+<div id="home">
+  <div class="stats-bar">
+    <div class="stat"><div class="num" id="stat-total">0</div><div class="lbl">Total Cards</div></div>
+    <div class="stat"><div class="num" id="stat-mastered">0</div><div class="lbl">Mastered</div></div>
+    <div class="stat"><div class="num" id="stat-pct">0%</div><div class="lbl">Complete</div></div>
+  </div>
+
+  <p class="section-title">Study Mode</p>
+  <button class="study-all-btn" onclick="startSession('All')">📚 Study All Cards</button>
+
+  <p class="section-title">Study by Category</p>
+  <div class="cat-grid" id="cat-grid"></div>
+
+  <button class="reset-btn" onclick="resetProgress()">↺ Reset All Progress</button>
+</div>
+
+<!-- STUDY -->
+<div id="study" style="display:none; flex-direction:column;">
+  <div class="study-header">
+    <button class="back-btn" onclick="goHome()">‹</button>
+    <span class="study-cat" id="study-cat-label"></span>
+    <span class="study-count" id="study-count-label"></span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  <div class="card-area">
+    <div class="card-scene">
+      <div class="card" id="card" onclick="flipCard()">
+        <div class="card-face card-front">
+          <div class="card-label">Question</div>
+          <div class="card-text" id="card-q"></div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-label">Answer</div>
+          <div class="card-text" id="card-a"></div>
+        </div>
+      </div>
+      <div class="tap-hint" id="tap-hint">Tap card to reveal answer</div>
+    </div>
+  </div>
+  <div class="swipe-hint">← Still learning &nbsp;|&nbsp; Got it →</div>
+  <div class="action-area">
+    <button class="action-btn btn-learning" onclick="markLearning()">✗ Still Learning</button>
+    <button class="action-btn btn-got" onclick="markGot()">✓ Got It</button>
+  </div>
+</div>
+
+<!-- END -->
+<div id="end" style="display:none; flex-direction:column; align-items:center; justify-content:center;">
+  <div class="end-icon">🎯</div>
+  <div class="end-title">Session Complete!</div>
+  <div class="end-sub" id="end-sub"></div>
+  <div class="end-score">
+    <div class="big" id="end-score-num">0</div>
+    <div class="of" id="end-score-of">cards mastered</div>
+  </div>
+  <button class="end-btn end-btn-primary" onclick="restartLearning()">Study Remaining</button>
+  <button class="end-btn end-btn-secondary" onclick="goHome()">← Back to Menu</button>
+</div>
+
+<script>
+// ============================================================
+// FLASHCARD DATA — 310+ cards
+// ============================================================
+const CARDS = [
+// ── MANEUVERS ──────────────────────────────────────────────
+{q:"What is the MRA (minimum recommended altitude) for maneuvers?", a:"1,500 ft AGL", cat:"Maneuvers"},
+{q:"What is the pre-maneuver airspeed and power setting?", a:"120 KTAS at 50% power", cat:"Maneuvers"},
+{q:"What clearing turns are required before maneuvers?", a:"180° clearing turns (look both ways)", cat:"Maneuvers"},
+{q:"What does the FLMSCA pre-maneuver checklist stand for?", a:"Fuel pump BOOST · Lights ON · fuel tank Fullest · Mixture full rich · Secure cockpit · Airspeed 120 KTS", cat:"Maneuvers"},
+{q:"Normal takeoff — flap setting?", a:"50% flaps", cat:"Maneuvers"},
+{q:"Normal takeoff — rotation speed (Vr)?", a:"77 KTAS", cat:"Maneuvers"},
+{q:"Normal takeoff — when do you retract flaps?", a:"Above 90 KTAS", cat:"Maneuvers"},
+{q:"Normal takeoff — target RPM at full power?", a:"2,500 RPM", cat:"Maneuvers"},
+{q:"What is Vfe for 50% flaps on the SR22T?", a:"150 KTAS — do not exceed with 50% flaps extended", cat:"Maneuvers"},
+{q:"Normal landing — downwind airspeed and power?", a:"100 KTAS, 25–30% power", cat:"Maneuvers"},
+{q:"Normal landing — when do you select 50% flaps?", a:"Abeam the intended touchdown point", cat:"Maneuvers"},
+{q:"Normal landing — base leg configuration?", a:"100% flaps, 90 KTAS — must be below 110 KTS before 100% flaps", cat:"Maneuvers"},
+{q:"Normal landing — final approach speed?", a:"80–85 KTAS", cat:"Maneuvers"},
+{q:"Normal landing — flap position after touchdown?", a:"Flaps up", cat:"Maneuvers"},
+{q:"What is Vfe for 100% flaps on the SR22T?", a:"110 KTAS — must decelerate below this before deploying full flaps", cat:"Maneuvers"},
+{q:"ACS airspeed tolerance on final approach?", a:"±5 KTAS", cat:"Maneuvers"},
+{q:"Short field takeoff — how do you position the aircraft?", a:"Use maximum available runway — taxi to the very end", cat:"Maneuvers"},
+{q:"Short field takeoff — rotation speed?", a:"77 KTAS", cat:"Maneuvers"},
+{q:"Short field takeoff — obstacle clearance speed?", a:"85 KTAS (±5 KTS ACS tolerance)", cat:"Maneuvers"},
+{q:"Short field takeoff — power/brake technique?", a:"Hold brakes, full power (2,500 RPM), verify engine parameters, then release", cat:"Maneuvers"},
+{q:"Short field takeoff — flap retraction?", a:"Above 90 KTAS", cat:"Maneuvers"},
+{q:"Short field landing — downwind power setting?", a:"12.5\" manifold pressure (specific turbocharged reference)", cat:"Maneuvers"},
+{q:"Short field landing — final approach speed?", a:"77 KTAS (+10/−5 KTS)", cat:"Maneuvers"},
+{q:"Short field landing — after touchdown procedure?", a:"Controls full aft, maximum braking", cat:"Maneuvers"},
+{q:"Short field landing — ACS touchdown accuracy standard?", a:"Within 200 feet of the designated point", cat:"Maneuvers"},
+{q:"Why is 12.5\" MP significant on the SR22T short field downwind?", a:"It's a specific power reference unique to the turbocharged engine — not an arbitrary setting", cat:"Maneuvers"},
+{q:"Soft field takeoff — elevator position during taxi?", a:"Full aft elevator throughout taxi and takeoff roll", cat:"Maneuvers"},
+{q:"Soft field takeoff — taxi technique?", a:"Continuous motion, never stop on soft surface, minimal braking", cat:"Maneuvers"},
+{q:"Soft field takeoff — after liftoff procedure?", a:"Fly in ground effect, accelerate to Vx (88) or Vy (103) before climbing out", cat:"Maneuvers"},
+{q:"Soft field takeoff — Vx?", a:"88 KTAS (best angle of climb)", cat:"Maneuvers"},
+{q:"Soft field takeoff — Vy?", a:"103 KTAS (best rate of climb)", cat:"Maneuvers"},
+{q:"Soft field landing — final approach speed?", a:"80–85 KTAS (same as normal landing)", cat:"Maneuvers"},
+{q:"Soft field landing — after touchdown technique?", a:"Hold stick full aft, minimal braking — keeps nosewheel light off soft surface", cat:"Maneuvers"},
+{q:"Power-off 180° — where is power reduced to idle?", a:"Abeam the intended touchdown point on downwind", cat:"Maneuvers"},
+{q:"Power-off 180° — best glide speed (Vg)?", a:"92 KTAS", cat:"Maneuvers"},
+{q:"Power-off 180° — ACS touchdown accuracy standard?", a:"Within 200 feet of the designated point", cat:"Maneuvers"},
+{q:"Power-off 180° — primary tool to manage glide path?", a:"Flaps — deploy incrementally to steepen descent as needed", cat:"Maneuvers"},
+{q:"Power-off 180° — what is a disqualifying error?", a:"Adding power after committing to the power-off approach", cat:"Maneuvers"},
+{q:"Why is the SR22T prone to overshooting on power-off 180°?", a:"Clean, low-drag airframe with a flat glide ratio — carries energy well", cat:"Maneuvers"},
+{q:"Slow flight — target airspeed?", a:"74 KTAS (Vs clean — stall speed in clean configuration)", cat:"Maneuvers"},
+{q:"Slow flight — flap configuration?", a:"100% flaps (must be below 110 KTS before deploying)", cat:"Maneuvers"},
+{q:"Slow flight — ACS altitude tolerance?", a:"±100 feet", cat:"Maneuvers"},
+{q:"Slow flight — ACS heading tolerance?", a:"±10°", cat:"Maneuvers"},
+{q:"Slow flight — ACS airspeed tolerance?", a:"+10/−0 KTS (must not stall)", cat:"Maneuvers"},
+{q:"Slow flight — recovery sequence?", a:"Full power → 50% flaps → accelerate to 90 KTS → flaps up", cat:"Maneuvers"},
+{q:"What is Vso on the SR22T G6?", a:"64 KTAS — stall speed in landing configuration (full flaps)", cat:"Maneuvers"},
+{q:"Power-off stall — entry configuration?", a:"25% power, decelerate, select flaps 100% below 110 KTS, establish 500 FPM descent at 80 KTS, then idle", cat:"Maneuvers"},
+{q:"Power-off stall — recovery sequence?", a:"Pitch down to break stall → full power → 50% flaps → accelerate 90 KTS → flaps up", cat:"Maneuvers"},
+{q:"Power-off stall — what must be avoided during recovery?", a:"Secondary stall (from pulling back too aggressively) and spin entry from uncoordinated flight", cat:"Maneuvers"},
+{q:"Steep turns — bank angle?", a:"45°", cat:"Maneuvers"},
+{q:"Steep turns — ACS altitude tolerance?", a:"±100 feet", cat:"Maneuvers"},
+{q:"Steep turns — ACS airspeed tolerance?", a:"±10 KTAS", cat:"Maneuvers"},
+{q:"Steep turns — ACS heading tolerance at rollout?", a:"±10°", cat:"Maneuvers"},
+{q:"Steep turns — entry airspeed?", a:"120 KTAS", cat:"Maneuvers"},
+{q:"Chandelles — bank angle and key at 90° point?", a:"30° bank; at 90° point — wings level, maximum pitch attitude", cat:"Maneuvers"},
+{q:"Chandelles — what is the completion standard?", a:"At 180°, airspeed within 5 KTS of stall, coordinated flight, on heading", cat:"Maneuvers"},
+{q:"Lazy Eights — what are the key points and standards?", a:"45°: highest pitch 15° bank · 90°: wings level · 135°: steepest bank 30° · 180°: ±100ft ±10KTS ±10° of entry", cat:"Maneuvers"},
+{q:"Eights on Pylons — what concept does this maneuver demonstrate?", a:"Pivotal altitude — the altitude where the wingtip appears to pivot on a point on the ground", cat:"Maneuvers"},
+{q:"Eights on Pylons — pivotal altitude formula?", a:"GS² ÷ 11.3 (groundspeed in knots)", cat:"Maneuvers"},
+{q:"Eights on Pylons — if the pylon appears to move backward, what do you do?", a:"You are too low — add altitude", cat:"Maneuvers"},
+{q:"Eights on Pylons — if the pylon moves forward?", a:"You are too high — descend", cat:"Maneuvers"},
+{q:"Engine failure — immediate airspeed?", a:"92 KTAS (Vg — best glide)", cat:"Maneuvers"},
+{q:"Engine failure — CAPS deployment speed limit?", a:"≤133 KTAS", cat:"Maneuvers"},
+{q:"Engine failure memory items?", a:"Pitch for 92 KTS · select field · fuel pump ON · fuel tank switch · ignition check · squawk 7700 · declare emergency · consider CAPS", cat:"Maneuvers"},
+
+// ── SR22T G6 SYSTEMS ────────────────────────────────────────
+{q:"What is Vs (clean stall speed) on the SR22T G6?", a:"74 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is Vso (stall speed, landing configuration)?", a:"64 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is Vr (rotation speed)?", a:"77 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is Vx (best angle of climb)?", a:"88 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is Vy (best rate of climb)?", a:"103 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is Vg (best glide)?", a:"92 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is Va (maneuvering speed at max gross)?", a:"133 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is Vfe for 50% flaps?", a:"150 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is Vfe for 100% flaps?", a:"110 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is Vno (max structural cruise speed)?", a:"178 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is Vne (never exceed speed)?", a:"201 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is the maximum demonstrated crosswind component?", a:"21 KTAS", cat:"SR22T G6 Systems"},
+{q:"What is CAPS and what does it do?", a:"Cirrus Airframe Parachute System — ballistic rocket deploys a parachute to lower the entire aircraft safely to the ground", cat:"SR22T G6 Systems"},
+{q:"When should CAPS be deployed?", a:"Any time continued flight is not possible and ground impact is otherwise unavoidable — over water, terrain, structural failure, unrecoverable loss of control, pilot incapacitation", cat:"SR22T G6 Systems"},
+{q:"What is the CAPS deployment speed limit?", a:"≤133 KTAS (Va). Above this speed, deployment could cause structural damage.", cat:"SR22T G6 Systems"},
+{q:"Where is the CAPS handle located?", a:"Red T-handle above the pilot's left shoulder — pull to remove pin, then pull hard", cat:"SR22T G6 Systems"},
+{q:"What is the approximate descent rate after CAPS deployment?", a:"~1,700 FPM — survivable with proper brace position", cat:"SR22T G6 Systems"},
+{q:"Should CAPS be used if the engine is still running?", a:"Yes — use CAPS whenever the situation warrants it, regardless of engine status", cat:"SR22T G6 Systems"},
+{q:"What engine does the SR22T G6 have?", a:"Continental TSIO-550-C — turbocharged, intercooled, fuel-injected", cat:"SR22T G6 Systems"},
+{q:"How much horsepower does the SR22T produce?", a:"315 HP", cat:"SR22T G6 Systems"},
+{q:"What is the maximum RPM?", a:"2,500 RPM", cat:"SR22T G6 Systems"},
+{q:"What fuel does the SR22T use?", a:"100LL Avgas", cat:"SR22T G6 Systems"},
+{q:"Does the SR22T have carburetor ice risk?", a:"No — direct fuel injection eliminates carburetor icing", cat:"SR22T G6 Systems"},
+{q:"What is the total fuel capacity? Usable?", a:"92 gallons total, 81 gallons usable", cat:"SR22T G6 Systems"},
+{q:"What are the fuel selector positions?", a:"Left, Right, Both — use Both for takeoff and landing", cat:"SR22T G6 Systems"},
+{q:"When should the boost pump be ON?", a:"Takeoff, landing, and engine restart", cat:"SR22T G6 Systems"},
+{q:"What is the primary power source for the electrical system?", a:"Engine-driven alternator. Battery provides backup.", cat:"SR22T G6 Systems"},
+{q:"What does an ALT annunciator indicate?", a:"Alternator failure — aircraft running on battery only. Reduce electrical load and land ASAP.", cat:"SR22T G6 Systems"},
+{q:"What avionics suite does the SR22T G6 use?", a:"Garmin G1000 Perspective+ (integrated PFD/MFD), GFC 700 autopilot, GTX 33ES ADS-B, TAWS, TAS traffic", cat:"SR22T G6 Systems"},
+{q:"Is the SR22T pressurized?", a:"No — unpressurized cabin", cat:"SR22T G6 Systems"},
+{q:"What type of landing gear does the SR22T have?", a:"Fixed tricycle gear", cat:"SR22T G6 Systems"},
+{q:"How does nosewheel steering work on the SR22T?", a:"Castering nosewheel — directional control via differential braking and rudder (no direct steering)", cat:"SR22T G6 Systems"},
+{q:"What are the three flap positions?", a:"0% (UP), 50%, 100% (FULL) — electrically actuated", cat:"SR22T G6 Systems"},
+{q:"What color is the arc on the airspeed indicator between Vno and Vne?", a:"Yellow arc (caution range) — avoid in turbulence", cat:"SR22T G6 Systems"},
+{q:"What does the green arc on the ASI represent?", a:"Normal operating range — Vs to Vno (74–178 KTAS)", cat:"SR22T G6 Systems"},
+{q:"What does the white arc represent on the ASI?", a:"Flap operating range — Vso to Vfe (64–110 KTAS for 100% flaps)", cat:"SR22T G6 Systems"},
+{q:"What is TIT and why does it matter?", a:"Turbine Inlet Temperature — monitors heat entering the turbocharger. Exceeding limits can cause turbo damage.", cat:"SR22T G6 Systems"},
+{q:"What is the SR22T G6 max gross weight?", a:"3,600 lbs", cat:"SR22T G6 Systems"},
+{q:"What does the GFC 700 autopilot provide?", a:"Full-authority digital autopilot with flight director, altitude pre-select, VNAV, GPS steering (GPSS), and approach coupling", cat:"SR22T G6 Systems"},
+{q:"What is TAWS?", a:"Terrain Awareness and Warning System — provides visual and audio terrain/obstacle alerts", cat:"SR22T G6 Systems"},
+
+// ── REGULATIONS ────────────────────────────────────────────
+{q:"What is the minimum age for a commercial pilot certificate?", a:"18 years old", cat:"Regulations"},
+{q:"What is the minimum total flight time for a commercial certificate?", a:"250 hours", cat:"Regulations"},
+{q:"Minimum PIC time required — total and in airplanes?", a:"100 hours PIC total, 50 hours in airplanes", cat:"Regulations"},
+{q:"Minimum cross-country PIC time?", a:"50 hours cross-country as PIC", cat:"Regulations"},
+{q:"What is the solo long cross-country requirement for commercial?", a:"300 NM total, landing at 3 points, one leg ≥250 NM straight line", cat:"Regulations"},
+{q:"What is the dual instrument time requirement under FAR 61.129?", a:"10 hours instrument flight under foggles/hood — must be completed AFTER instrument rating", cat:"Regulations"},
+{q:"Can instrument simulator time satisfy the 10-hour instrument requirement for commercial?", a:"No — must be actual hood/foggles time in an aircraft, not simulator", cat:"Regulations"},
+{q:"What is the complex or TAA training requirement for commercial?", a:"10 hours in a complex airplane or Technically Advanced Airplane (TAA)", cat:"Regulations"},
+{q:"What is the night flight requirement for commercial?", a:"5 hours night VFR including 10 takeoffs and full-stop landings at a towered airport (tower must be operational)", cat:"Regulations"},
+{q:"What medical certificate class is required for commercial pilot privileges?", a:"Second class medical certificate", cat:"Regulations"},
+{q:"How long is a second class medical valid for commercial privileges?", a:"12 calendar months. After 12 months it reverts to third-class privileges.", cat:"Regulations"},
+{q:"Third class medical validity — under age 40?", a:"60 calendar months", cat:"Regulations"},
+{q:"Third class medical validity — age 40 or older?", a:"24 calendar months", cat:"Regulations"},
+{q:"What commercial operations can be conducted under BasicMed?", a:"Flight instruction only (aircraft ≤6,000 lbs, ≤6 seats, ≤250 KTS, within US)", cat:"Regulations"},
+{q:"What are commercial pilot privileges under FAR 61.133?", a:"Act as PIC and be compensated for carrying persons or property for hire, and give flight instruction for hire", cat:"Regulations"},
+{q:"Does a commercial certificate alone allow air carrier operations?", a:"No — must also comply with Part 119, 135, 133, 137 as applicable. The certificate is necessary but not sufficient.", cat:"Regulations"},
+{q:"What do the letters in AROW stand for?", a:"Airworthiness certificate · Registration · Operating handbook (AFM/POH) · Weight and balance", cat:"Regulations"},
+{q:"What does AITAPE stand for (required inspections)?", a:"Annual (12 mo) · 100-hour (if for hire) · Transponder (24 mo) · Altimeter/pitot-static (24 mo, IFR) · ELT battery (50% life or 1 yr) · Emergency equipment", cat:"Regulations"},
+{q:"When is a 100-hour inspection required?", a:"When the aircraft is operated FOR HIRE — flight instruction, air taxi, etc. Not required for private operations.", cat:"Regulations"},
+{q:"Inoperative equipment procedure — Step 1?", a:"Check the MEL (Minimum Equipment List) — if there is one, follow it exactly", cat:"Regulations"},
+{q:"Inoperative equipment procedure — what if there's no MEL?", a:"Check the KOEL (Kinds of Operation Equipment List) in the POH/AFM", cat:"Regulations"},
+{q:"Inoperative equipment — Step 3?", a:"Is it required by: Airworthiness Directive, FAR 91.205 equipment list, or type certificate data sheet?", cat:"Regulations"},
+{q:"Inoperative equipment — if not required by any rule?", a:"Placard INOPERATIVE, deactivate or remove if possible, and fly. PIC makes final go/no-go.", cat:"Regulations"},
+{q:"What must be checked under FAR 91.103 before any flight?", a:"Weather reports and forecasts · fuel requirements · NOTAMs · TFRs · runway lengths · T/O and landing performance data", cat:"Regulations"},
+{q:"What is 'common carriage' per AC 120-12A?", a:"Holding out a general willingness to transport persons or property from place to place for compensation — available to the public", cat:"Regulations"},
+{q:"What are the four elements of common carriage?", a:"(1) Holding out (2) to the general public (3) transport of persons or property (4) for compensation or hire", cat:"Regulations"},
+{q:"What is private carriage?", a:"A limited number of specific contracts — typically 1 to 3. Not holding out to the public.", cat:"Regulations"},
+{q:"How many contracts generally constitutes common carriage?", a:"18–24+ contracts. 4–17 is a gray area. 1–3 is private carriage.", cat:"Regulations"},
+{q:"What is a dry lease?", a:"Lessee gets aircraft only — lessee has full operational control. No Part 119 required if truly dry.", cat:"Regulations"},
+{q:"What is a wet lease?", a:"Lessor provides aircraft AND at least one crew member. Wet lease requires Part 119 operating certificate.", cat:"Regulations"},
+{q:"What is the key legal test for dry vs. wet lease?", a:"Does the lessee have true, independent operational control — including pilot selection? If the owner schedules the pilot, it's a wet lease.", cat:"Regulations"},
+{q:"What Advisory Circular covers Truth in Leasing?", a:"AC 91-37B", cat:"Regulations"},
+{q:"What AC covers expense sharing?", a:"AC 61-142 — Sharing Aircraft Operating Expenses in Accordance with FAR 61.113(c)", cat:"Regulations"},
+{q:"What is required for legal pro-rata expense sharing?", a:"Common purpose — the pilot must have their own independent reason for making the trip. Pilot and passengers go to same destination for same reason.", cat:"Regulations"},
+{q:"What are some Part 119 exceptions (FAR 119.1(e))?", a:"Student instruction · non-stop sightseeing ≤25 SM from departure (≤30 seats) · ferry/training flights · aerial work (photography, survey) · flying clubs · private carriage", cat:"Regulations"},
+{q:"PIC emergency authority — FAR 91.3?", a:"PIC may deviate from ANY regulation to the extent necessary to meet an emergency. Must send written report to FAA if requested.", cat:"Regulations"},
+{q:"Right-of-way order (FAR 91.113)?", a:"Aircraft in distress > balloon > glider > airship > airplane > rotorcraft (for powered/unpowered priority)", cat:"Regulations"},
+{q:"Who has right-of-way on final approach?", a:"The aircraft at lower altitude — but may not cut off an aircraft on final. If two aircraft on final, lower is PIC.", cat:"Regulations"},
+{q:"Alcohol rules — the three requirements (FAR 91.17)?", a:"(1) 8 hours bottle-to-throttle (2) BAC below .04% (3) Not under the influence — ALL three must be met", cat:"Regulations"},
+{q:"Drug conviction reporting — when must it be reported to FAA?", a:"Within 60 days of conviction", cat:"Regulations"},
+{q:"When are parachutes required for passengers (FAR 91.307)?", a:"When bank exceeds 60° or pitch exceeds 30° from level flight — and only if packed by certificated rigger within 180 days", cat:"Regulations"},
+{q:"What is the NTSB reporting requirement for accidents?", a:"Immediate notification for accidents; 10 days for incidents involving listed hazardous conditions (FAR 830)", cat:"Regulations"},
+{q:"What is the definition of an aircraft accident vs. incident (NTSB 830)?", a:"Accident: person killed or seriously injured, or substantial aircraft damage. Incident: occurrence other than accident that affects safety of operations.", cat:"Regulations"},
+{q:"What is the VFR fuel reserve requirement — day (FAR 91.151)?", a:"Enough fuel to fly to first intended landing plus 30 minutes at cruise", cat:"Regulations"},
+{q:"What is the VFR fuel reserve requirement — night?", a:"Enough fuel to fly to first intended landing plus 45 minutes at cruise", cat:"Regulations"},
+{q:"What is the minimum safe altitude over congested areas (FAR 91.119)?", a:"1,000 feet above the highest obstacle within 2,000 feet horizontally", cat:"Regulations"},
+{q:"Minimum safe altitude over other than congested areas?", a:"500 feet AGL — not over persons, vehicles, vessels, structures", cat:"Regulations"},
+{q:"What is FAR 61.56 — flight review requirement?", a:"Logged flight review within preceding 24 calendar months — 1 hr flight training + 1 hr ground training minimum", cat:"Regulations"},
+{q:"What endorsement is needed for complex aircraft?", a:"Logbook endorsement from authorized instructor — one-time requirement (FAR 61.31(e))", cat:"Regulations"},
+{q:"What is a Technically Advanced Airplane (TAA)?", a:"An airplane with GPS navigator with moving map, autopilot, and glass cockpit PFD — can substitute for complex airplane requirement", cat:"Regulations"},
+
+// ── AIRSPACE ───────────────────────────────────────────────
+{q:"What is Class A airspace?", a:"18,000 MSL to FL600. IFR only. ATC clearance required. All aircraft need transponder with altitude encoding.", cat:"Airspace"},
+{q:"What are Class B airspace requirements?", a:"ATC clearance required · Mode C transponder · Private pilot or higher · Speed limit 250 KTS below FL100, 200 KTS within 30 NM (Class B veil)", cat:"Airspace"},
+{q:"What are Class C airspace requirements?", a:"Two-way radio communication established before entry · Mode C transponder within 10 NM · Speed limit 200 KTS", cat:"Airspace"},
+{q:"What are Class D airspace requirements?", a:"Two-way radio communication established before entry. No transponder required. Speed limit 200 KTS.", cat:"Airspace"},
+{q:"What is Class E airspace?", a:"Controlled airspace not A, B, C, or D. No ATC clearance needed for VFR. Starts at 700 or 1,200 AGL depending on designation.", cat:"Airspace"},
+{q:"What is Class G airspace?", a:"Uncontrolled airspace. No ATC clearance, no communication, no transponder required (unless within 30NM of Class B).", cat:"Airspace"},
+{q:"VFR weather minimums in Class B?", a:"3 SM visibility, clear of clouds", cat:"Airspace"},
+{q:"VFR weather minimums in Class C, D, and E below 10,000?", a:"3 SM visibility · 500 ft below · 1,000 ft above · 2,000 ft horizontal from clouds", cat:"Airspace"},
+{q:"VFR weather minimums in Class E at or above 10,000 MSL?", a:"5 SM visibility · 1,000 ft below · 1,000 ft above · 1 SM horizontal from clouds", cat:"Airspace"},
+{q:"VFR minimums in Class G below 1,200 AGL (day)?", a:"1 SM visibility, clear of clouds", cat:"Airspace"},
+{q:"VFR minimums in Class G below 1,200 AGL (night)?", a:"3 SM visibility · 500 below · 1,000 above · 2,000 horizontal", cat:"Airspace"},
+{q:"VFR cruising altitudes — 0° to 179° magnetic?", a:"Even thousands + 500 feet (2,500 · 4,500 · 6,500 · 8,500...)", cat:"Airspace"},
+{q:"VFR cruising altitudes — 180° to 359° magnetic?", a:"Odd thousands + 500 feet (3,500 · 5,500 · 7,500 · 9,500...)", cat:"Airspace"},
+{q:"When do VFR cruising altitude rules apply?", a:"More than 3,000 AGL and below 18,000 MSL (FAR 91.159)", cat:"Airspace"},
+{q:"Speed limit below 10,000 MSL?", a:"250 KTAS (FAR 91.117)", cat:"Airspace"},
+{q:"Speed limit within 4 NM of Class C or D airport below 2,500 AGL?", a:"200 KTAS", cat:"Airspace"},
+{q:"What is a Prohibited area?", a:"Flight not permitted for reasons of national security. e.g. P-40 (Camp David), P-56 (Washington DC). No exceptions.", cat:"Airspace"},
+{q:"What is a Restricted area?", a:"Hazardous activities (artillery, missiles). Must get permission from controlling agency when active. If not active, may fly through.", cat:"Airspace"},
+{q:"What is a Warning area?", a:"Hazardous to non-participating aircraft — over international waters. No permission required but exercise extreme caution.", cat:"Airspace"},
+{q:"What is a Military Operations Area (MOA)?", a:"Military training. VFR aircraft may fly through — obtain traffic advisories from ATC. IFR aircraft need ATC clearance.", cat:"Airspace"},
+{q:"What is an Alert Area?", a:"High volume of pilot training or unusual aerial activity. Exercise extreme caution. No permission required.", cat:"Airspace"},
+{q:"What are the types of TFRs?", a:"Security (VIP/Presidential) · Emergency/Disaster · Natural Disaster · Space Operations (launch/reentry) · Stadium/sporting events", cat:"Airspace"},
+{q:"What is Special VFR?", a:"Allows VFR flight in Class B/C/D/E with less than VFR minimums (at least 1 SM and clear of clouds). Must request from ATC. Night SVFR requires instrument rating.", cat:"Airspace"},
+{q:"What transponder code for emergency?", a:"7700", cat:"Airspace"},
+{q:"What transponder code for lost communications?", a:"7600", cat:"Airspace"},
+{q:"What transponder code for hijacking?", a:"7500", cat:"Airspace"},
+
+// ── WEATHER ────────────────────────────────────────────────
+{q:"What is a METAR?", a:"Aviation Routine Weather Report — surface observation of weather at a specific airport at a specific time", cat:"Weather"},
+{q:"What does BKN mean in a METAR?", a:"Broken cloud layer — 5/8 to 7/8 sky coverage. Constitutes a ceiling.", cat:"Weather"},
+{q:"What does OVC mean in a METAR?", a:"Overcast — 8/8 sky coverage. Constitutes a ceiling.", cat:"Weather"},
+{q:"What does SCT mean in a METAR?", a:"Scattered — 3/8 to 4/8 sky coverage. Does NOT constitute a ceiling.", cat:"Weather"},
+{q:"What is a SPECI?", a:"Special observation — issued when conditions change significantly (visibility drops below 3 SM, ceiling drops below 1,000 ft, etc.)", cat:"Weather"},
+{q:"What is a TAF?", a:"Terminal Aerodrome Forecast — forecast for conditions within 5 SM of an airport, valid 24 or 30 hours", cat:"Weather"},
+{q:"What does TEMPO mean in a TAF?", a:"Temporary — conditions expected to last less than 1 hour at a time, occurring less than half the forecast period", cat:"Weather"},
+{q:"What does BECMG mean in a TAF?", a:"Becoming — conditions expected to permanently change within a specified 2-hour period", cat:"Weather"},
+{q:"What is an AIRMET Sierra?", a:"IFR conditions (ceilings below 1,000 ft and/or visibility below 3 SM) or mountain obscuration", cat:"Weather"},
+{q:"What is an AIRMET Tango?", a:"Moderate turbulence, sustained surface winds ≥30 KTS, or low-level wind shear", cat:"Weather"},
+{q:"What is an AIRMET Zulu?", a:"Moderate icing and freezing level information", cat:"Weather"},
+{q:"What are SIGMET criteria?", a:"Severe/extreme turbulence · Severe icing not associated with thunderstorms · Dust/sandstorms reducing vis below 3 SM · Volcanic ash. Valid 4 hours (6 hours for tropical cyclones).", cat:"Weather"},
+{q:"What are Convective SIGMET criteria?", a:"Severe TS (winds ≥50 KTS surface, hail ≥3/4\", tornadoes) · Embedded TS · Line of TS ≥60 miles · Area ≥3,000 sq mi with TS. Valid 2 hours, issued at :55 past each hour.", cat:"Weather"},
+{q:"What are the three stages of a thunderstorm?", a:"Cumulus (updrafts, building) · Mature (updrafts AND downdrafts, precipitation — MOST HAZARDOUS) · Dissipating (downdrafts only, precipitation decreasing)", cat:"Weather"},
+{q:"What are the major hazards of thunderstorms?", a:"Severe turbulence · Hail (can extend 20+ NM from storm) · Wind shear / microbursts · Icing · Lightning · Tornadoes", cat:"Weather"},
+{q:"What is a microburst?", a:"Intense downburst <2.5 miles wide. Causes severe wind shear — first headwind (airspeed increase), then tailwind (airspeed decrease). Can exceed aircraft climb performance.", cat:"Weather"},
+{q:"What are the four types of fog?", a:"Radiation (clear calm nights) · Advection (warm moist air over cool surface) · Upslope (orographic lifting) · Steam/evaporation (cold air over warm water)", cat:"Weather"},
+{q:"What dew point spread indicates fog or low cloud risk?", a:"4°C or less — conditions becoming critical as spread narrows", cat:"Weather"},
+{q:"What are the types of structural icing?", a:"Clear/Glaze (large droplets, hard clear ice, most dangerous, hard to remove) · Rime (small droplets, white brittle, easier to remove) · Mixed (combination)", cat:"Weather"},
+{q:"Where is wind shear most commonly found?", a:"Near fronts · Below thunderstorms/microbursts · Temperature inversions · Jet stream edges", cat:"Weather"},
+{q:"What is density altitude?", a:"Pressure altitude corrected for non-standard temperature. High density altitude = reduced engine power, reduced lift, degraded performance.", cat:"Weather"},
+{q:"Hot/High/Humid — what effect on density altitude and performance?", a:"All three INCREASE density altitude, which DECREASES aircraft performance (longer T/O roll, reduced climb rate, longer landing)", cat:"Weather"},
+{q:"What is the density altitude calculation?", a:"Pressure altitude + [(OAT − ISA standard temp) × 120 ft/°C]. Or use E6B/ForeFlight.", cat:"Weather"},
+{q:"Cold front characteristics?", a:"Fast moving · Narrow band of weather · Cumulonimbus · Turbulence · Heavy precipitation · Wind shift · Rapid clearing after passage", cat:"Weather"},
+{q:"Warm front characteristics?", a:"Slow moving · Wide band of stratiform clouds · Steady precipitation · Reduced visibility · Fog · Gradually improving after passage", cat:"Weather"},
+{q:"Stable air characteristics?", a:"Smooth air · Stratus clouds · Steady precipitation · Reduced visibility · Fog · Poor turbulence", cat:"Weather"},
+{q:"Unstable air characteristics?", a:"Turbulent · Cumulonimbus/cumulus · Good visibility · Showery precipitation · Gusty winds", cat:"Weather"},
+{q:"What are mountain waves?", a:"Standing waves that form downwind of mountain ridges. Rotor zone below the wave = severe turbulence. Lenticular clouds indicate wave activity. Can extend to 100+ NM downwind.", cat:"Weather"},
+{q:"What is an inversion and why is it significant?", a:"Temperature increases with altitude (reverse of normal). Traps moisture and pollutants. Can create significant wind shear at the inversion layer.", cat:"Weather"},
+{q:"What does PIREP stand for and when is it valuable?", a:"Pilot Report — real-time observations from pilots in flight. Most accurate source of actual in-flight conditions (turbulence, icing, cloud tops).", cat:"Weather"},
+{q:"What is a prog chart (prognostic chart)?", a:"Forecast of weather systems — shows expected surface fronts, pressure systems, and precipitation areas at a future time", cat:"Weather"},
+{q:"What is a wind shear alert (WSA)?", a:"ATC advisory of reported or detected wind shear along the approach/departure corridor — treat as serious warning", cat:"Weather"},
+
+// ── AERODYNAMICS ──────────────────────────────────────────
+{q:"What are the four forces of flight?", a:"Lift (perpendicular to relative wind, upward) · Weight (gravity, toward earth center) · Thrust (forward, from propeller) · Drag (opposite to flight path)", cat:"Aerodynamics"},
+{q:"What is angle of attack?", a:"The angle between the chord line of the wing and the relative wind. Variable — changes with pitch and speed.", cat:"Aerodynamics"},
+{q:"What is angle of incidence?", a:"The fixed angle at which the wing is mounted to the fuselage. Does not change in flight.", cat:"Aerodynamics"},
+{q:"What is induced drag?", a:"Drag created as a byproduct of generating lift (wingtip vortices). Decreases as airspeed increases.", cat:"Aerodynamics"},
+{q:"What is parasite drag?", a:"All drag NOT from lift production — skin friction, form drag, interference drag. Increases as airspeed increases.", cat:"Aerodynamics"},
+{q:"Where does total drag reach its minimum?", a:"At L/D max — the speed where lift-to-drag ratio is highest. This equals best glide speed (Vg).", cat:"Aerodynamics"},
+{q:"Load factor in a 30° bank?", a:"1.15 G", cat:"Aerodynamics"},
+{q:"Load factor in a 45° bank?", a:"1.41 G", cat:"Aerodynamics"},
+{q:"Load factor in a 60° bank?", a:"2.0 G", cat:"Aerodynamics"},
+{q:"Load factor in an 80° bank?", a:"5.76 G", cat:"Aerodynamics"},
+{q:"How does stall speed change with load factor?", a:"Stall speed increases proportionally to the square root of the load factor. In 60° bank, stall speed = normal Vs × 1.41.", cat:"Aerodynamics"},
+{q:"What is maneuvering speed (Va)?", a:"The maximum speed at which full control deflection will result in an aerodynamic stall before structural damage occurs.", cat:"Aerodynamics"},
+{q:"How does Va change with weight?", a:"Va DECREASES as weight decreases. Lighter aircraft reaches structural limits at a lower speed, so Va is published for max gross weight.", cat:"Aerodynamics"},
+{q:"What causes a spin?", a:"A stall combined with uncoordinated flight (yaw). One wing stalls more deeply than the other.", cat:"Aerodynamics"},
+{q:"What is the spin recovery procedure (PARE)?", a:"Power — idle · Ailerons — neutral · Rudder — full opposite to spin direction · Elevator — briskly forward to break stall. Then recover from dive.", cat:"Aerodynamics"},
+{q:"What are the torque effects on a single-engine propeller aircraft?", a:"P-factor (asymmetric thrust) · Torque (engine rotation causes left roll tendency) · Spiraling slipstream (corkscrews aft, hits left tail) · Gyroscopic precession (pitching causes yawing)", cat:"Aerodynamics"},
+{q:"What is ground effect?", a:"Reduction of induced drag when aircraft is within one wingspan height of the ground. Causes aircraft to float on landing and may allow takeoff before climb is possible.", cat:"Aerodynamics"},
+{q:"What is the effect of forward CG?", a:"More stable · Higher stall speed · More elevator input required · Nose heavy · Reduced performance", cat:"Aerodynamics"},
+{q:"What is the effect of aft CG?", a:"Less stable · Lower stall speed · Lighter elevator feel · Can become uncontrollable (unrecoverable stall/spin) if too far aft", cat:"Aerodynamics"},
+{q:"What is Vmc (minimum control speed) — multi-engine concept?", a:"Minimum speed at which directional control can be maintained with critical engine failed and max power on the operating engine. Below Vmc = uncontrollable yaw.", cat:"Aerodynamics"},
+{q:"What is accelerated stall?", a:"Stall occurring above normal Vs due to increased load factor (steep turn, pullout from dive). Can happen at higher airspeeds.", cat:"Aerodynamics"},
+{q:"What is a cross-controlled stall?", a:"Stall with aileron and rudder deflected in opposite directions — most dangerous when overshooting base-to-final turn. Can lead to snap roll or spin.", cat:"Aerodynamics"},
+
+// ── SYSTEMS (GENERAL) ─────────────────────────────────────
+{q:"What instruments use the pitot-static system?", a:"Airspeed Indicator (ASI) · Altimeter · Vertical Speed Indicator (VSI)", cat:"Systems"},
+{q:"What happens if the pitot tube is blocked (static OK)?", a:"ASI reads zero (or frozen if static port also blocked). Altimeter and VSI still work.", cat:"Systems"},
+{q:"What happens if the static port is blocked (pitot OK)?", a:"ASI reads incorrectly (too high climbing, too low descending). Altimeter and VSI freeze at blockage altitude.", cat:"Systems"},
+{q:"What instruments use the vacuum/pressure system?", a:"Attitude Indicator (AI) and Heading Indicator (HI) — gyroscopically driven by engine vacuum pump", cat:"Systems"},
+{q:"What instrument uses the electrical system (gyroscopic)?", a:"Turn Coordinator (TC) — electrically driven, so it works even when vacuum system fails", cat:"Systems"},
+{q:"What are the two gyroscopic principles?", a:"Rigidity in space (gyro maintains orientation) · Precession (force applied to gyro acts 90° in direction of rotation)", cat:"Systems"},
+{q:"How often should the HI be reset to the magnetic compass?", a:"Every 15 minutes — gyroscopes precess up to 3° per minute", cat:"Systems"},
+{q:"If the vacuum system fails, what instruments are lost?", a:"Attitude Indicator (AI) and Heading Indicator (HI). Turn Coordinator (electric) still works.", cat:"Systems"},
+{q:"What are the ANDS compass errors?", a:"Acceleration error: Accelerate = North indicated, Decelerate = South indicated (in northern hemisphere)", cat:"Systems"},
+{q:"What are the OSUN compass errors in turns?", a:"Overshoot when stopping turns toward South · Undershoot when stopping turns toward North (in northern hemisphere)", cat:"Systems"},
+{q:"How does a constant speed propeller work?", a:"Governor varies blade pitch to maintain a set RPM regardless of airspeed or power. Throttle controls manifold pressure (power output). Prop control sets RPM.", cat:"Systems"},
+{q:"Power increase order — throttle or prop first?", a:"Prop first (increase RPM), then throttle (increase MP). Prevents over-boosting.", cat:"Systems"},
+{q:"Power decrease order — throttle or prop first?", a:"Throttle first (decrease MP), then prop (decrease RPM). Prevents over-speeding.", cat:"Systems"},
+{q:"Why is mixture leaned at altitude?", a:"Less oxygen available at altitude — leaning reduces fuel flow to match available oxygen, improving efficiency and reducing engine temperature", cat:"Systems"},
+{q:"What is detonation?", a:"Abnormal, explosive combustion of the fuel-air charge in the cylinder. Caused by: too lean mixture, too low octane fuel, high cylinder head temperature. Causes engine damage.", cat:"Systems"},
+{q:"What is pre-ignition?", a:"Fuel-air mixture ignites BEFORE the spark plug fires — due to a hot spot (carbon deposit, overheated valve). Extremely damaging — can destroy a cylinder rapidly.", cat:"Systems"},
+{q:"What is carburetor icing and when is it most likely?", a:"Ice forms in the carburetor venturi due to temperature drop from fuel vaporization. Most likely at OAT 20–70°F with high humidity. SR22T (fuel injected) is NOT susceptible.", cat:"Systems"},
+{q:"ELT — when must the battery be replaced?", a:"When 50% of battery useful life has expired, after 1 hour of cumulative use, or upon reaching expiration date — whichever comes first", cat:"Systems"},
+{q:"What frequency does a modern 406 MHz ELT transmit on?", a:"406 MHz (digital signal to COSPAS-SARSAT) and 121.5 MHz (analog homing signal)", cat:"Systems"},
+{q:"What are the required VFR day equipment items (91.205)?", a:"ATOMATOFLAMES: Airspeed indicator · Tachometer · Oil pressure gauge · Manifold pressure gauge (if applicable) · Altimeter · Temperature gauge (liquid-cooled) · Oil temp gauge · Fuel gauge · Landing gear position indicator · Anti-collision lights · Magnetic compass · ELT · Safety belts", cat:"Systems"},
+{q:"What additional equipment is required for VFR night?", a:"FLAPS: Fuses (spares) · Landing light (for hire) · Anti-collision lights · Position lights (nav lights) · Source of power (electrical)", cat:"Systems"},
+{q:"What is a glass cockpit primary failure procedure?", a:"Cross-check standby instruments (airspeed, altimeter, attitude) · Identify failed display · Continue using backup instruments · Advise ATC if needed", cat:"Systems"},
+
+// ── SR22T G6 POH — LIMITATIONS ────────────────────────────
+{q:"What is Vne on the SR22T G6 per the POH?", a:"205 KIAS (208 KCAS) — never exceed speed", cat:"SR22T G6 Systems"},
+{q:"What is Vno (max structural cruise) per the POH?", a:"176 KIAS (179 KCAS)", cat:"SR22T G6 Systems"},
+{q:"What is Va (maneuvering speed) at max gross weight per the POH?", a:"140 KIAS (142 KCAS) at 3,600 lbs", cat:"SR22T G6 Systems"},
+{q:"What is VPD (max parachute deployment speed) per the POH?", a:"140 KIAS (142 KCAS)", cat:"SR22T G6 Systems"},
+{q:"What is Vy (best rate of climb) at sea level per the POH?", a:"108 KIAS at sea level; 99 KIAS at 10,000 ft", cat:"SR22T G6 Systems"},
+{q:"What is Vref (short field landing reference speed) per the POH?", a:"79 KIAS", cat:"SR22T G6 Systems"},
+{q:"What is the maximum takeoff weight?", a:"3,600 lbs (1,633 kg)", cat:"SR22T G6 Systems"},
+{q:"What is the maximum zero fuel weight?", a:"3,400 lbs (1,542 kg)", cat:"SR22T G6 Systems"},
+{q:"What is the maximum baggage compartment loading?", a:"130 lbs (59 kg)", cat:"SR22T G6 Systems"},
+{q:"What engine does the SR22 G6 have and what is rated power?", a:"Continental IO-550-N, 310 HP at 2,700 RPM (NOTE: naturally aspirated — not turbocharged like SR22T)", cat:"SR22T G6 Systems"},
+{q:"What is max RPM on the SR22?", a:"2,700 RPM", cat:"SR22T G6 Systems"},
+{q:"What is the maximum oil temperature?", a:"240°F (116°C)", cat:"SR22T G6 Systems"},
+{q:"What is the minimum oil temperature for takeoff?", a:"75°F (24°C)", cat:"SR22T G6 Systems"},
+{q:"What are the oil pressure limits (min/max/normal)?", a:"Min: 10 psi · Max: 100 psi · Normal: 30–60 psi · Caution: 10–30 psi (low) or 60–100 psi (high)", cat:"SR22T G6 Systems"},
+{q:"What is the CHT normal operating range?", a:"240–420°F (green arc) · Caution: 420–460°F · Warning: above 460°F", cat:"SR22T G6 Systems"},
+{q:"What is the total fuel capacity? Usable?", a:"94.5 gallons total (47.25 per tank) · 92.0 gallons usable (46.0 per tank)", cat:"SR22T G6 Systems"},
+{q:"What is the maximum allowable fuel imbalance?", a:"10 gallons between tanks", cat:"SR22T G6 Systems"},
+{q:"What are the G-load limits?", a:"Flaps UP: +3.8g / −1.9g · Flaps 50% or 100%: +1.9g / 0g", cat:"SR22T G6 Systems"},
+{q:"What is the maximum operating altitude?", a:"17,500 ft MSL", cat:"SR22T G6 Systems"},
+{q:"What is the maximum takeoff altitude?", a:"10,000 ft MSL", cat:"SR22T G6 Systems"},
+{q:"What are the approved takeoff flap settings?", a:"50% ONLY", cat:"SR22T G6 Systems"},
+{q:"What are the approved landing flap settings?", a:"0%, 50%, or 100%", cat:"SR22T G6 Systems"},
+{q:"What are the forward and aft CG limits?", a:"Forward: FS 143.2 (21.1% MAC) at 3,600 lbs · Aft: FS 148.2 (31.5% MAC) at all weights 2,100–3,600 lbs", cat:"SR22T G6 Systems"},
+{q:"What is the minimum oil quantity for flight?", a:"6 quarts minimum; 7 quarts recommended for extended flights", cat:"SR22T G6 Systems"},
+{q:"What oil is used after engine break-in?", a:"SAE J 1899 Ashless Dispersant oil — SAE 50 above 40°F, SAE 30 below 40°F", cat:"SR22T G6 Systems"},
+{q:"How many occupants can the SR22 carry?", a:"5 total — pilot plus 4 passengers ('4+1')", cat:"SR22T G6 Systems"},
+{q:"What are the airspeed indicator color arcs on the SR22?", a:"White: 64–110 KIAS (flap range) · Green: 74–176 KIAS (normal ops) · Yellow: 176–205 KIAS (caution) · Red line: 205 KIAS", cat:"SR22T G6 Systems"},
+// ── SR22T G6 POH — EMERGENCY PROCEDURES ──────────────────
+{q:"Engine failure on takeoff below 500 ft AGL — what do you do?", a:"Land straight ahead. Establish best glide/landing speed, mixture cutoff, fuel off, ignition off, flaps as required. NO time to turn back.", cat:"SR22T G6 Systems"},
+{q:"Engine failure on takeoff 500–2,000 ft AGL — what is the recommended action?", a:"CAPS activation is most likely the safest option at this altitude range", cat:"SR22T G6 Systems"},
+{q:"Engine failure in flight — first 6 memory items?", a:"(1) Best glide 92 KTS (2) Mixture as required (3) Fuel selector — switch tanks (4) Fuel pump BOOST (5) Alternate induction air ON (6) Ignition — CHECK BOTH", cat:"SR22T G6 Systems"},
+{q:"Engine airstart — first steps if prop not windmilling?", a:"BAT 1/2 ON · Power lever open ½ inch · Mixture RICH · Fuel selector switch tanks · Ignition BOTH · Fuel pump BOOST · Alternate induction ON · ALT switches OFF · Engage starter", cat:"SR22T G6 Systems"},
+{q:"Cabin fire in flight — memory items?", a:"(1) BAT 1, ALT 1, ALT 2 OFF as required (2) Fire extinguisher ACTIVATE · Then: AVIONICS OFF, all switches OFF, land as soon as possible", cat:"SR22T G6 Systems"},
+{q:"Engine fire in flight — memory items?", a:"(1) Mixture CUTOFF (2) Fuel pump OFF (3) Fuel selector OFF (4) Airflow selector OFF (5) Power lever IDLE (6) Ignition OFF · Land immediately. Do NOT attempt restart after engine fire.", cat:"SR22T G6 Systems"},
+{q:"Emergency landing without power — key memory items?", a:"Best glide 92 KTS · Transmit MAYDAY 121.5 MHz · Squawk 7700 · Mixture CUTOFF · Fuel selector OFF · Ignition OFF · Fuel pump OFF · Flaps 100% when landing assured · BAT/ALT switches OFF", cat:"SR22T G6 Systems"},
+{q:"What is the ONLY approved spin recovery procedure in the SR22?", a:"CAPS — ACTIVATE IMMEDIATELY. No other spin recovery is approved or should be attempted.", cat:"SR22T G6 Systems"},
+{q:"CAPS deployment procedure?", a:"(1) Remove activation handle cover (2) Pull handle STRAIGHT DOWN with both hands (firm chin-up pull — do not jerk) · After deployment: mixture cutoff, fuel off, ignition off, ELT ON, tighten belts, secure loose items, assume brace position, evacuate quickly after stop", cat:"SR22T G6 Systems"},
+{q:"Emergency descent procedure?", a:"Power IDLE · Mixture as required · Airspeed VNE 205 KIAS (or VNO 176 KIAS if turbulence expected)", cat:"SR22T G6 Systems"},
+{q:"Ditching memory items?", a:"(1) Transmit MAYDAY 121.5 (2) Squawk 7700 (3) CAPS — ACTIVATE · Then evacuate and inflate flotation devices upwind of aircraft", cat:"SR22T G6 Systems"},
+// ── SR22T G6 POH — ABNORMAL PROCEDURES ───────────────────
+{q:"ALT 1 failure — what do you do?", a:"(1) Check ALT 1 circuit breaker (2) Cycle ALT 1 switch · If doesn't reset: ALT 1 OFF, reduce non-essential loads (A/C, landing light, yaw servo), avoid IMC/night if possible", cat:"SR22T G6 Systems"},
+{q:"When does FUEL LOW TOTAL warning annunciate?", a:"When total fuel quantity falls below 9 gallons — land as soon as practicable", cat:"SR22T G6 Systems"},
+{q:"When does FUEL IMBALANCE warning annunciate?", a:"Advisory (white) >8 gal · Caution (amber) >10 gal · Warning (red) >12 gal between tanks. Action: boost pump on, select fuller tank.", cat:"SR22T G6 Systems"},
+{q:"OIL PRESS warning — what action?", a:"Reduce power to minimum for sustained flight, land as soon as possible. Low oil pressure = possible imminent engine failure.", cat:"SR22T G6 Systems"},
+{q:"OIL TEMP warning — what action?", a:"Reduce power, increase airspeed, mixture as required, monitor. If persists: land as soon as possible.", cat:"SR22T G6 Systems"},
+// ── MANEUVERS — ADDITIONAL ────────────────────────────────
+{q:"Power-on stall — entry configuration?", a:"Takeoff configuration (flaps 50%), full power, climb attitude. Raise nose until stall break. Maintain coordinated flight.", cat:"Maneuvers"},
+{q:"Power-on stall — recovery procedure?", a:"Pitch down to break stall, reduce power as needed, retract flaps 50% then up, establish normal climb. No secondary stall.", cat:"Maneuvers"},
+{q:"Power-on stall — ACS tolerances?", a:"Heading ±10° · Recover at first indication of stall (buffet, horn) · Minimum altitude loss · No secondary stall", cat:"Maneuvers"},
+{q:"Steep spiral — what is it and what does it demonstrate?", a:"Constant bank descending turn (45°+) around a point on the ground. Demonstrates coordination, orientation, and energy management. 3 turns minimum.", cat:"Maneuvers"},
+{q:"Steep spiral — ACS tolerances?", a:"Bank angle ±10° · Altitude loss consistent with profile · Airspeed ±10 KTS · Rollout within 10° of entry heading", cat:"Maneuvers"},
+{q:"Go-around — when do you initiate?", a:"Any time a safe landing is not assured. Initiate early — do not wait for a bad situation to get worse.", cat:"Maneuvers"},
+{q:"Go-around — procedure?", a:"Full power · Pitch to climb attitude · Flaps 50% (if 100%) · Climb at Vy (103 KTS) · Flaps up above 90 KTS · Communicate with ATC · Climb to pattern altitude", cat:"Maneuvers"},
+{q:"Crosswind landing — technique?", a:"Crab method (crab into wind on approach, kick straight at flare) OR wing-low method (slip into wind on final — upwind aileron, opposite rudder). SR22 typically uses combination.", cat:"Maneuvers"},
+{q:"Crosswind takeoff — technique?", a:"Full upwind aileron at start of roll, gradually reduce as speed increases. Rotate at Vr 77 KTS. Establish crab into wind after liftoff to track centerline extended.", cat:"Maneuvers"},
+// ── REGULATIONS — ADDITIONAL ──────────────────────────────
+{q:"Formation flying rules (FAR 91.111)?", a:"No person may operate an aircraft in formation with another aircraft without prior arrangement with the pilot of the other aircraft. No formation flight for hire carrying passengers.", cat:"Regulations"},
+{q:"Dropping objects from aircraft (FAR 91.15)?", a:"No PIC may allow any object to be dropped from an aircraft in flight that creates a hazard to persons or property. May drop if reasonable precautions taken.", cat:"Regulations"},
+{q:"Banner towing requirements?", a:"Commercial pilot certificate required. Must comply with FAR 91.311. Written permission required from airport authority. No towing over congested areas unless authorized.", cat:"Regulations"},
+{q:"Lost communications in VFR conditions — procedure (FAR 91.185)?", a:"Continue VFR, land at nearest suitable airport, notify ATC as soon as possible. Squawk 7600.", cat:"Regulations"},
+{q:"Lost communications in IFR conditions — route?", a:"Route: Assigned, Vectored, Expected, Filed (AVEF). Altitude: highest of Assigned, MEA, or Expected.", cat:"Regulations"},
+{q:"ATC clearance deviation (FAR 91.123)?", a:"May deviate from ATC clearance in an emergency. Must notify ATC as soon as possible. Must submit written report if requested by ATC.", cat:"Regulations"},
+{q:"Speed limit in Class D airspace?", a:"200 KTAS within 4 NM of primary airport below 2,500 AGL (FAR 91.117(b))", cat:"Regulations"},
+{q:"Minimum fuel requirements for IFR flight (FAR 91.167)?", a:"Enough fuel to fly to destination, then to alternate (if required), plus 45 minutes at normal cruising speed.", cat:"Regulations"},
+{q:"When is an alternate airport required on an IFR flight plan?", a:"When the destination airport forecast is below 2,000 ft ceiling or 3 SM visibility from 1 hour before to 1 hour after ETA (the 1-2-3 rule)", cat:"Regulations"},
+{q:"What is the 1-2-3 alternate rule?", a:"If from 1 hour before to 1 hour after ETA the destination forecast shows ceiling below 2,000 ft OR visibility below 3 SM — you must file an alternate airport.", cat:"Regulations"},
+{q:"Portable electronic devices on aircraft (FAR 91.21)?", a:"No person may operate a portable electronic device that could interfere with the navigation/communication system. Operator may allow certain devices. Exception: hearing aids, heart pacemakers, electric shavers.", cat:"Regulations"},
+{q:"What is required for flight into known icing conditions?", a:"Aircraft must be certified and equipped for flight in known icing (FIKI). Operating in known icing without certification is prohibited.", cat:"Regulations"},
+{q:"When must position lights (nav lights) be on?", a:"Sunset to sunrise. Also required during day when operating in reduced visibility areas per operator policy.", cat:"Regulations"},
+{q:"What does 'see and avoid' responsibility mean (FAR 91.113)?", a:"When weather conditions permit (regardless of IFR or VFR), each pilot is responsible to see and avoid other aircraft.", cat:"Regulations"},
+// ── WEATHER — ADDITIONAL ──────────────────────────────────
+{q:"What is a METAR RMK section?", a:"Remarks — provides additional information like peak wind, variable ceiling, lightning, pressure tendency, maintenance indicators. Always read remarks.", cat:"Weather"},
+{q:"What is a wind shear alert (WSA)?", a:"ATC advisory of detected or reported wind shear along approach/departure path. Treat as serious — wind shear can exceed aircraft climb capability.", cat:"Weather"},
+{q:"What are the conditions required for thunderstorm formation?", a:"(1) Lifting mechanism (front, terrain, heating) (2) Moisture (high dew point) (3) Instability (lapse rate exceeds dry or moist adiabatic)", cat:"Weather"},
+{q:"What is a squall line?", a:"A non-frontal line of thunderstorms ahead of a cold front. Often the most severe weather. Give wide berth — avoid by 20+ NM.", cat:"Weather"},
+{q:"What is virga?", a:"Precipitation that evaporates before reaching the ground. Can indicate dry microbursts below — dangerous low-level wind shear even in clear air.", cat:"Weather"},
+{q:"What is a pressure altitude?", a:"Altitude above the standard datum plane (29.92\" Hg). Set altimeter to 29.92 to read pressure altitude. Used for performance calculations.", cat:"Weather"},
+{q:"What is the standard atmosphere (ISA) at sea level?", a:"Temperature: 15°C (59°F) · Pressure: 29.92\" Hg (1013.25 mb) · Lapse rate: 2°C per 1,000 ft", cat:"Weather"},
+{q:"What is icing PIREP terminology?", a:"Trace · Light · Moderate · Severe. Severe icing = rate of accumulation exceeds deicing/anti-icing capability. Exit area immediately.", cat:"Weather"},
+{q:"What is a temperature inversion and how does it affect performance?", a:"Layer where temperature increases with altitude (inverted from normal). Creates stable layer, traps pollutants, reduces visibility. Often associated with significant wind shear at top of inversion.", cat:"Weather"},
+{q:"What is supercooled large drop (SLD) icing?", a:"Freezing drizzle or freezing rain — drops much larger than typical. Most dangerous icing condition. Can accrete ice on unprotected surfaces behind deicing boots. PIREP: FZDZ or FZRA.", cat:"Weather"},
+// ── AERODYNAMICS — ADDITIONAL ─────────────────────────────
+{q:"What is wake turbulence and when is it most dangerous?", a:"Vortices generated at wingtips from lift production. Most dangerous: behind heavy aircraft on takeoff/landing, calm wind, when you're below/behind/same altitude. Avoid by staying above their flight path.", cat:"Aerodynamics"},
+{q:"Wake turbulence — how long does it persist?", a:"Typically 1–3 minutes in still air. Can persist longer in calm, stable conditions. Vortices sink at ~300–500 FPM and drift downwind.", cat:"Aerodynamics"},
+{q:"What is Vmc and when does it matter?", a:"Minimum control speed with critical engine inoperative (multi-engine). Below Vmc, cannot maintain directional control. Relevant concept even for single-engine: understand why it's listed on multi-engine aircraft.", cat:"Aerodynamics"},
+{q:"What is an accelerated stall?", a:"Stall at higher than normal airspeed due to increased load factor (steep turn, pullout from dive). Aircraft can stall at any airspeed if AOA is exceeded.", cat:"Aerodynamics"},
+{q:"What is a cross-controlled stall and when is it most dangerous?", a:"Stall with aileron/rudder in opposite directions — typically overshooting base-to-final turn (inside rudder + outside aileron). Most dangerous because it can result in incipient spin close to ground.", cat:"Aerodynamics"},
+{q:"What causes a secondary stall?", a:"Pulling back too aggressively during stall recovery before sufficient airspeed is regained. Recover by relaxing back pressure and allowing airspeed to build.", cat:"Aerodynamics"},
+{q:"What is aspect ratio and how does it affect drag?", a:"Wingspan squared divided by wing area. High aspect ratio (long narrow wing) = less induced drag = better glide ratio. Low aspect ratio = more induced drag.", cat:"Aerodynamics"},
+{q:"What is the relationship between lift and weight in level flight?", a:"Lift equals weight in straight and level flight. Any change in bank or pitch changes the required lift. In a turn, lift must increase to maintain altitude (hence increased load factor).", cat:"Aerodynamics"},
+// ── SYSTEMS — ADDITIONAL ──────────────────────────────────
+{q:"What is RAIM and why does it matter for GPS navigation?", a:"Receiver Autonomous Integrity Monitoring — GPS self-check that detects satellite errors. Required for IFR GPS use. Check RAIM availability in ForeFlight before IFR departure. If RAIM unavailable, GPS is NOT usable for IFR.", cat:"Systems"},
+{q:"What is ADS-B Out and when is it required?", a:"Automatic Dependent Surveillance-Broadcast — transmits aircraft position, altitude, velocity to ATC and other aircraft. Required in Class A, B, C airspace and above 10,000 MSL (except Class G below 2,500 AGL) as of 2020.", cat:"Systems"},
+{q:"What is TAWS and when does it alert?", a:"Terrain Awareness and Warning System — provides CAUTION and WARNING alerts based on terrain proximity. WARNING requires immediate pull-up. CAUTION requires terrain awareness and possible climb.", cat:"Systems"},
+{q:"What is a Mode C transponder and what does it transmit?", a:"Mode C — transmits aircraft identity (squawk code) AND altitude to ATC radar. Required within 30 NM of Class B airports, in Class C airspace, above 10,000 MSL.", cat:"Systems"},
+{q:"What happens to the altimeter if you forget to set the local altimeter setting?", a:"Each 0.1\" Hg difference = approximately 100 ft error. High pressure area: altimeter reads LOW (aircraft is higher than indicated). Low pressure area: altimeter reads HIGH (aircraft is lower than indicated). 'High to low, look out below.'", cat:"Systems"},
+{q:"What is the VSI lag and how does it affect flying?", a:"VSI has a 6–9 second lag — it shows the trend, not the immediate rate. When leveling off, anticipate and stop the trend early. Not useful for immediate corrections.", cat:"Systems"},
+{q:"What is a glass cockpit reversionary mode?", a:"When a display fails, the system automatically or manually reverts to 'reversionary mode' — condensing critical flight instruments onto the remaining display. Know how to activate manually.", cat:"Systems"},
+{q:"What is the purpose of the fuel boost pump?", a:"Provides positive fuel pressure to prevent vapor lock and cavitation. Required for takeoff, landing, fuel tank switching, and engine restart. Provides backup if engine-driven fuel pump fails.", cat:"Systems"},
+// ── AIRSPACE — ADDITIONAL ─────────────────────────────────
+{q:"What is a Military Training Route (MTR)?", a:"IR (IFR) and VR (VFR) routes used by military for high-speed, low-altitude training. VR routes below 1,500 AGL may have aircraft at 250+ KTS. Check NOTAMs and Chart Supplement.", cat:"Airspace"},
+{q:"What is a SFRA?", a:"Special Flight Rules Area — airspace with specific operating requirements. Example: Washington DC SFRA (60 NM radius FRZ inner 15 NM). Requires filing flight plan and ATC communication.", cat:"Airspace"},
+{q:"What is a NOTAM and where do you get them?", a:"Notice to Air Missions — time-critical information about airports, procedures, airspace, hazards. Obtain via 1800wxbrief.com, ForeFlight, or ATC before every flight. Required preflight check (FAR 91.103).", cat:"Airspace"},
+{q:"What are stadium TFRs?", a:"Temporary flight restrictions over major sporting events (NFL, MLB, NASCAR, etc.) — 3 NM radius, surface to 3,000 AGL. Active 1 hour before event to 1 hour after. Violation = certificate action.", cat:"Airspace"},
+{q:"Can you fly VFR through a MOA?", a:"Yes — VFR pilots may fly through a Military Operations Area without a clearance. However, extreme caution is advised. Call controlling agency for traffic advisories. IFR requires ATC clearance.", cat:"Airspace"},
+// ── HUMAN FACTORS ──────────────────────────────────────────
+{q:"What are the four types of hypoxia?", a:"Hypoxic (insufficient oxygen in environment) · Hypemic (blood can't carry O2 — CO poisoning, anemia) · Stagnant (blood not circulating — G-forces) · Histotoxic (cells can't use O2 — alcohol, drugs)", cat:"Human Factors"},
+{q:"What are the symptoms of hypoxia?", a:"Euphoria · Impaired judgment · Blue fingernails/lips (cyanosis) · Headache · Drowsiness · Loss of consciousness. Onset can be insidious.", cat:"Human Factors"},
+{q:"What is the treatment for hypoxia?", a:"100% oxygen immediately · Descend to lower altitude · Advise ATC", cat:"Human Factors"},
+{q:"At what altitude is supplemental oxygen required?", a:"Crew: above 12,500 MSL for more than 30 min; above 14,000 MSL continuously. Passengers: above 15,000 MSL (FAR 91.211)", cat:"Human Factors"},
+{q:"What is hyperventilation and how does it differ from hypoxia?", a:"Hyperventilation = breathing too fast, expelling too much CO2. Symptoms similar to hypoxia (dizziness, tingling). Treatment: slow breathing, breathe into bag, talk aloud — opposite of hypoxia treatment.", cat:"Human Factors"},
+{q:"What is spatial disorientation?", a:"Conflict between visual and vestibular/proprioceptive senses. Trust instruments over sensations. Common illusions: leans, graveyard spiral, coriolis, false horizon.", cat:"Human Factors"},
+{q:"What is the leans?", a:"Pilot sensed a bank and corrected, but the gradual return to level felt like a bank — pilot leans body to align with perceived (false) horizon", cat:"Human Factors"},
+{q:"What is a graveyard spiral?", a:"Pilot in coordinated steep turn feels no turning sensation, pulls back to correct perceived descent — tightens the spiral and increases descent rate", cat:"Human Factors"},
+{q:"What is the treatment for carbon monoxide poisoning?", a:"Open fresh air vents immediately · 100% oxygen if available · Land as soon as possible · Seek medical attention", cat:"Human Factors"},
+{q:"What is the IMSAFE checklist?", a:"Illness · Medication · Stress · Alcohol · Fatigue · Emotion (or Eating)", cat:"Human Factors"},
+{q:"What are the five hazardous attitudes?", a:"Anti-authority ('don't tell me') · Impulsivity ('do something fast') · Invulnerability ('it won't happen to me') · Macho ('I can do it') · Resignation ('what's the use')", cat:"Human Factors"},
+{q:"What is the antidote to 'Anti-authority'?", a:"Follow the rules — they are usually right", cat:"Human Factors"},
+{q:"What is the antidote to 'Impulsivity'?", a:"Not so fast — think first", cat:"Human Factors"},
+{q:"What is the antidote to 'Invulnerability'?", a:"It could happen to me", cat:"Human Factors"},
+{q:"What is the antidote to 'Macho'?", a:"Taking chances is foolish", cat:"Human Factors"},
+{q:"What is the antidote to 'Resignation'?", a:"I'm not helpless — I can make a difference", cat:"Human Factors"},
+{q:"Scuba diving — when can you fly after a non-decompression stop dive?", a:"Wait at least 12 hours. After decompression stop dives: wait at least 24 hours.", cat:"Human Factors"},
+{q:"What is ADM (Aeronautical Decision Making)?", a:"A systematic approach to mental process for consistently determining best course of action in response to given set of circumstances", cat:"Human Factors"},
+{q:"What is SRM (Single Pilot Resource Management)?", a:"Using all available resources (automation, ATC, weather tools, checklists) to safely manage a flight as a single pilot. Includes situational awareness, task management, and ADM.", cat:"Human Factors"},
+{q:"What are the symptoms and treatment of motion sickness?", a:"Nausea, pallor, sweating, vomiting. Treatment: focus on horizon, fresh air, avoid reading, open vents — notify CFI or ATC if incapacitating.", cat:"Human Factors"},
+{q:"What is get-there-itis?", a:"Pressure (real or perceived) to complete a flight regardless of conditions. One of the leading causes of VFR-into-IMC accidents. Counter with personal minimums.", cat:"Human Factors"},
+{q:"What is a personal minimums checklist?", a:"Self-imposed limits more conservative than regulatory minimums — e.g., '3,000 ft ceiling and 5 SM vis minimum for cross-country'. Establishes go/no-go criteria before pressure exists.", cat:"Human Factors"},
+{q:"What is continuation bias?", a:"The tendency to continue a planned course of action even when conditions change and suggest otherwise. Countered by accepting a 'plan B' as equally valid.", cat:"Human Factors"},
+{q:"During a pre-flight, you find the pitot tube is blocked but the drain hole is open. What will the airspeed indicator show in flight?", a:"The airspeed indicator will drop to zero. The ram air pressure cannot enter the pitot tube, and any trapped pressure vents through the drain hole, equalizing the pressure in the pitot line with the static pressure. With no pressure differential, the ASI reads zero.", cat:"Systems"},
+{q:"If the pitot tube and its drain hole are both blocked by ice in flight, what will the airspeed indicator show as you change altitude?", a:"The airspeed indicator will act as an altimeter. Ram air is trapped in the pitot line. As the aircraft climbs, ambient static pressure decreases, creating a larger pressure differential and causing the ASI to indicate a higher-than-actual airspeed. As the aircraft descends, the ASI will indicate a lower-than-actual airspeed.", cat:"Systems"},
+{q:"What are the indications of a blocked static port, and how would you remedy the situation?", a:"The altimeter will freeze at the altitude of the blockage. The VSI will read zero. The ASI will be inaccurate: it will read low in a climb and high in a descent. The remedy is to use the alternate static source, which will cause slight indication errors (higher altitude, higher airspeed, and a momentary climb on the VSI).", cat:"Systems"},
+{q:"When using the alternate static source, what errors should a pilot expect on the pitot-static instruments?", a:"The alternate static source is located inside the unpressurized cabin where air pressure is slightly lower than outside. Therefore: the altimeter will indicate a slightly higher altitude, the airspeed indicator will indicate a slightly higher airspeed, and the VSI will show a momentary climb when the source is first opened.", cat:"Systems"},
+{q:"What are the two main principles of gyroscopic instruments?", a:"1. Rigidity in Space: A gyroscope remains in a fixed position in the plane in which it is spinning. 2. Precession: When an outside force is applied to a gyro, the force is felt 90 degrees ahead of that point in the direction of rotation.", cat:"Systems"},
+{q:"What are the typical power sources for the three main gyroscopic instruments in a light aircraft?", a:"The Attitude Indicator and Heading Indicator are typically powered by the engine-driven vacuum pump. The Turn Coordinator is typically powered by the aircraft's electrical system to provide redundancy in case of a vacuum system failure.", cat:"Systems"},
+{q:"What are the first indications of a vacuum pump failure in flight?", a:"The first indication will be a drop on the suction gauge below the normal operating range (typically 4.5 to 5.5 inches of mercury). Subsequently, the Attitude Indicator will begin to precess and may tumble within minutes, and the Heading Indicator will begin to drift and become unreliable.", cat:"Systems"},
+{q:"What is the corrective action for an alternator failure in a single-engine aircraft?", a:"1. Verify failure (check ammeter/loadmeter for zero/negative reading, LOW VOLTS annunciator). 2. Check and reset alternator circuit breaker (once). 3. Attempt to reset the system by turning the alternator master switch off and then on. 4. If unsuccessful, reduce electrical load to minimum essentials (e.g., one comm radio, transponder). 5. Advise ATC and land as soon as practicable.", cat:"Systems"},
+{q:"What is the difference between an ammeter and a loadmeter?", a:"An ammeter shows the current flowing to or from the battery. A positive indication means the battery is charging; a negative indication means it's discharging. A loadmeter shows the total percentage of load being placed on the alternator. With a loadmeter, an alternator failure is indicated by a reading of zero.", cat:"Systems"},
+{q:"What is a bus bar in an aircraft electrical system?", a:"A bus bar is a conductive metal strip that serves as a centralized distribution point for electrical power. The alternator/generator supplies power to the bus bar, and individual circuits (like avionics, lights, flaps) draw power from it through their respective circuit breakers or fuses.", cat:"Systems"},
+{q:"You experience a complete electrical failure. Does the engine in a Cessna 172 continue to run? Why?", a:"Yes, the engine will continue to run. The C172 uses a magneto ignition system which is self-contained and does not require external electrical power to generate a spark. The engine-driven fuel pump is also mechanical.", cat:"Systems"},
+{q:"What are the atmospheric conditions most conducive to carburetor ice?", a:"The most likely conditions are temperatures between 20°F (-7°C) and 70°F (21°C) with visible moisture or high humidity (above 80%). The temperature drop in the carburetor venturi can be as much as 60-70°F, allowing ice to form even on warm, humid days.", cat:"Systems"},
+{q:"What is the first indication of carburetor ice in an aircraft with a constant-speed propeller, and what is the recovery procedure?", a:"The first indication is a gradual decrease in manifold pressure with no change in RPM, as the governor will automatically adjust the blade pitch to maintain the set RPM. Recovery: Apply full carburetor heat immediately. The engine may run rougher as melting ice is ingested. Lean the mixture for smoothest operation, as heated air is less dense.", cat:"Systems"},
+{q:"Explain how a constant-speed propeller governor maintains a set RPM.", a:"The pilot sets a desired RPM with the prop control, which adjusts tension on a speeder spring in the governor. Flyweights spinning at engine speed oppose this spring tension. If the engine speeds up (overspeed), the flyweights move outward, opening a valve that directs high-pressure engine oil into the prop hub, increasing blade pitch, adding load, and slowing the engine down to the set RPM. The reverse happens in an underspeed condition.", cat:"Systems"},
+{q:"What is a propeller overspeed condition and what is the proper pilot response?", a:"An overspeed is when the propeller RPM exceeds the redline limit, typically due to a governor failure that allows blades to move to a low-pitch/high-RPM setting. Response: Immediately reduce throttle to decrease engine power, move the propeller control to the full DECREASE RPM (high pitch) position, and use airspeed to control RPM (reduce airspeed). Land as soon as practicable.", cat:"Systems"},
+{q:"Why must a pilot avoid operating with high manifold pressure and low RPM settings?", a:"This condition places excessive internal pressure on the engine cylinders during the power stroke, which can lead to detonation. The high pressure is not matched by the mechanical resistance of a high RPM, causing extreme stress on pistons, connecting rods, and bearings. Always reduce manifold pressure before RPM, and increase RPM before manifold pressure.", cat:"Systems"},
+{q:"In a typical single-engine aircraft, what forces cause the propeller blades to move towards a high-pitch, low-RPM setting?", a:"In most single-engine constant-speed systems, a combination of spring pressure inside the propeller hub and aerodynamic twisting force on the blades drives the blades toward a high-pitch (low-RPM) condition. This is a fail-safe design; if oil pressure is lost, the propeller defaults to a high-pitch setting to prevent a catastrophic overspeed.", cat:"Systems"},
+{q:"What is the difference between \"Best Power\" and \"Best Economy\" mixture settings?", a:"Best Power mixture provides maximum horsepower for a given throttle setting and is typically found around 100°F rich of peak Exhaust Gas Temperature (EGT). Best Economy mixture provides the maximum nautical miles per gallon and is found at or slightly lean of peak EGT, resulting in lower fuel flow but also lower power output and higher cylinder head temperatures.", cat:"Systems"},
+{q:"When leaning the mixture using an EGT gauge, what happens to engine power and temperature as you lean from full rich toward peak EGT?", a:"As you lean from full rich, both engine power and temperature (EGT and CHT) increase. Power reaches its maximum at approximately 100°F rich of peak EGT. As leaning continues toward peak EGT, power begins to decrease while EGT continues to rise to its peak. Leaning beyond peak EGT causes both power and temperature to decrease rapidly.", cat:"Systems"},
+{q:"Define detonation and list three primary causes.", a:"Detonation is the uncontrolled, explosive ignition of the fuel/air mixture within the cylinder, creating a damaging shockwave. Causes include: 1. Using a lower-than-specified fuel octane rating. 2. Operating with excessively high manifold pressure combined with low RPM. 3. Operating at high power settings with an excessively lean mixture, leading to high cylinder head temperatures.", cat:"Systems"},
+{q:"Define pre-ignition and explain how it differs from detonation.", a:"Pre-ignition is the ignition of the fuel/air mixture prior to the spark plug firing, caused by a hot spot in the cylinder (e.g., carbon deposit, hot spark plug tip). The key difference is timing: pre-ignition is a normal combustion event happening too early, while detonation is an explosive, abnormal combustion event. Pre-ignition can lead to detonation.", cat:"Systems"},
+{q:"What is the corrective action if you suspect detonation or pre-ignition?", a:"Immediately reduce power by retarding the throttle, enrich the mixture to full rich, and lower the nose to increase cooling airflow and airspeed. If the condition persists, plan to land at the nearest suitable airport to have the engine inspected for damage.", cat:"Systems"},
+{q:"If your turn coordinator fails but your attitude indicator is still working, can you still legally fly in IFR conditions?", a:"No. Per 14 CFR 91.205(d), for IFR flight, you are required to have a \"gyroscopic rate-of-turn indicator\" (turn coordinator). The attitude indicator, while gyroscopic, does not satisfy this specific requirement. The turn coordinator is required for redundancy as it is typically electrically powered.", cat:"Systems"},
+{q:"You are flying an aircraft with a constant-speed prop and the engine loses oil pressure completely. What will happen to the propeller?", a:"The propeller will move to its default high-pitch, low-RPM setting. The loss of oil pressure from the governor means the spring and aerodynamic twisting forces in the prop hub will drive the blades to high pitch. This prevents a dangerous overspeed but will result in a significant loss of thrust.", cat:"Systems"},
+{q:"What is the purpose of the unfeathering accumulator in a multi-engine aircraft's propeller system?", a:"The unfeathering accumulator is a small cylinder containing oil under pressure from compressed air or nitrogen. Its purpose is to store sufficient oil pressure to move the propeller blades out of the feathered position back to a low-pitch angle, which allows the propeller to windmill and facilitates an in-flight engine restart.", cat:"Systems"},
+{q:"What is the hazardous attitude \"Anti-authority,\" and what is its exact antidote?", a:"\"Anti-authority\" is the attitude found in people who resent being told what to do and may disregard rules, regulations, and procedures. The antidote is: **\"Follow the rules. They are usually right.\"**", cat:"Human Factors"},
+{q:"What is the hazardous attitude \"Impulsivity,\" and what is its exact antidote?", a:"\"Impulsivity\" is the attitude of a pilot who feels the need to do something—anything—immediately, without stopping to think about the best course of action. The antidote is: **\"Not so fast. Think first.\"**", cat:"Human Factors"},
+{q:"What is the hazardous attitude \"Invulnerability,\" and what is its exact antidote?", a:"\"Invulnerability\" is the belief that accidents happen to other people, but not to me. Pilots with this attitude are more likely to take chances and run unnecessary risks. The antidote is: **\"It could happen to me.\"**", cat:"Human Factors"},
+{q:"What is the hazardous attitude \"Macho,\" and what is its exact antidote?", a:"\"Macho\" is the attitude of a pilot who is always trying to prove they are better than anyone else and will take risks to impress others. This can lead to trying to fly beyond their personal or aircraft limits. The antidote is: **\"Taking chances is foolish.\"**", cat:"Human Factors"},
+{q:"What is the hazardous attitude \"Resignation,\" and what is its exact antidote?", a:"\"Resignation\" is the attitude of a pilot who feels they are not in control of a situation and that their actions don't matter. They may give up when faced with a challenge. The antidote is: **\"I'm not helpless. I can make a difference.\"**", cat:"Human Factors"},
+{q:"What does each letter of the IMSAFE checklist stand for, and what is its purpose?", a:"The IMSAFE checklist is a personal preflight assessment to determine a pilot's fitness to fly.", cat:"Human Factors"},
+{q:"*   **E** - Emotion/Eating: Am I emotionally upset, or have I eaten properly and am hydrated?", a:"CAT: Human Factors", cat:"Human Factors"},
+{q:"Define Hypoxic Hypoxia and provide a common cause for pilots.", a:"Hypoxic Hypoxia is a state of oxygen deficiency in the body resulting from an insufficient partial pressure of oxygen in the inspired air. This is the most common form of hypoxia encountered in aviation. The primary cause is flying at high altitudes without supplemental oxygen, where the air is less dense.", cat:"Human Factors"},
+{q:"Define Hypemic Hypoxia and provide a common cause for pilots.", a:"Hypemic Hypoxia occurs when the blood's oxygen-carrying capacity is reduced, even if there is sufficient oxygen in the air. The most common cause in aviation is carbon monoxide (CO) poisoning from a faulty cabin heater or engine exhaust leak, as CO binds to hemoglobin 200-300 times more effectively than oxygen.", cat:"Human Factors"},
+{q:"Define Stagnant Hypoxia and provide a common cause for pilots.", a:"Stagnant Hypoxia occurs when the circulation of oxygen-rich blood is inadequate, preventing it from reaching body tissues. Causes for a pilot include pulling excessive positive G-forces (which pools blood in the lower extremities), extreme cold, or shock.", cat:"Human Factors"},
+{q:"Define Histotoxic Hypoxia and provide a common cause for pilots.", a:"Histotoxic Hypoxia occurs when the body's cells are unable to use the oxygen delivered to them, even with sufficient oxygen in the blood. This is a form of poisoning. Common causes include the consumption of alcohol or drugs, or exposure to certain chemicals like cyanide.", cat:"Human Factors"},
+{q:"What is \"The Leans\" illusion, and how does it occur?", a:"\"The Leans\" is the most common form of spatial disorientation. It occurs when a pilot enters a slow, prolonged turn, and the fluid in the inner ear's semicircular canals eventually stops moving. When the pilot suddenly returns to wings-level flight, the fluid moves again, creating a strong sensation of banking in the opposite direction. The pilot may then lean their body to \"correct\" this perceived bank.", cat:"Human Factors"},
+{q:"What is the \"Graveyard Spiral\" illusion, and why is it so dangerous?", a:"The \"Graveyard Spiral\" is a dangerous illusion where a pilot, having been in a prolonged, coordinated turn, loses the sensation of turning. When they try to correct what they perceive as a wings-level descent (often noticed on the altimeter), they pull back on the yoke. This action tightens the turn and increases the rate of descent, creating a deadly spiral towards the ground.", cat:"Human Factors"},
+{q:"Q. What is the \"Coriolis Illusion,\" and what action typically induces it?", a:"The Coriolis Illusion is an overwhelming and disorienting sensation of tumbling or turning on a different axis. It is caused by making an abrupt head movement (e.g., looking down at a chart) while the aircraft is in a prolonged, constant-rate turn. This stimulates multiple semicircular canals in the inner ear simultaneously, leading to extreme disorientation.", cat:"Human Factors"},
+{q:"According to FAA recommendations (AIM 8-1-2), what is the required waiting period before flying after a scuba dive that did **not** require a controlled ascent (a non-decompression stop dive)?", a:"For flights up to 8,000 feet MSL, a pilot should wait at least 12 hours after a scuba dive that did not require a controlled ascent. For flights above 8,000 feet MSL, the waiting period should be at least 24 hours.", cat:"Human Factors"},
+{q:"According to FAA recommendations (AIM 8-1-2), what is the required waiting period before flying after a scuba dive that **did** require a controlled ascent (a decompression stop dive)?", a:"A pilot should wait at least 24 hours before flying at any altitude after a scuba dive that required a controlled ascent (decompression stop). This is to prevent decompression sickness due to the formation of nitrogen bubbles in the blood at altitude.", cat:"Human Factors"},
+{q:"What is the fundamental difference between Aeronautical Decision Making (ADM) and Single-Pilot Resource Management (SRM)?", a:"ADM is the systematic mental approach used by pilots to consistently determine the best course of action in response to a given set of circumstances. SRM is the art and science of managing all available resources (both onboard the aircraft and from outside sources) to ensure the successful outcome of the flight. Essentially, SRM is the application of ADM concepts within a single-pilot environment.", cat:"Human Factors"},
+{q:"What are the elements of the PAVE checklist, used for risk assessment?", a:"The PAVE checklist helps pilots identify and mitigate risks by categorizing them.", cat:"Human Factors"},
+{q:"*   **E** - External Pressures: Meetings, passenger expectations, desire to impress, get-there-itis.", a:"CAT: Human Factors", cat:"Human Factors"},
+{q:"What is the DECIDE model of aeronautical decision making?", a:"The DECIDE model is a six-step process providing a logical framework for making decisions.", cat:"Human Factors"},
+{q:"*   **E**valuate: The decision-maker evaluates the effect(s) of the action.", a:"CAT: Human Factors", cat:"Human Factors"},
+{q:"What are the three steps in the 3P Model for Aeronautical Decision Making?", a:"The 3P Model is a continuous loop of handling hazards.", cat:"Human Factors"},
+{q:"*   **Perform:** By implementing the best course of action (using the DECIDE model).", a:"CAT: Human Factors", cat:"Human Factors"},
+{q:"Describe the symptoms and corrective action for hyperventilation.", a:"Hyperventilation is an abnormal increase in the volume of air breathed in and out, leading to an excessive loss of carbon dioxide from the body. Symptoms include light-headedness, dizziness, tingling in the extremities, and visual impairment. The corrective action is to consciously control the rate and depth of breathing, talk aloud, or breathe into a paper bag to restore CO2 levels.", cat:"Human Factors"},
+{q:"What is situational awareness, and how can a pilot lose it?", a:"Situational awareness is the accurate perception of all the factors and conditions affecting the aircraft and pilot within the four fundamental risk elements (Pilot, Aircraft, enVironment, External Pressures). A pilot can lose it due to factors like fatigue, stress, complacency, distraction, complex procedures, or an unexpected event.", cat:"Human Factors"},
+{q:"What are the classic symptoms of Carbon Monoxide (CO) poisoning in flight?", a:"Early symptoms of CO poisoning are often mistaken for other issues and can include a headache, drowsiness, dizziness, a feeling of sluggishness, or a sense of unease. As exposure continues, symptoms worsen to include impaired judgment, confusion, and eventually unconsciousness and death. A key sign can be a headache that subsides after leaving the aircraft.", cat:"Human Factors"},
+{q:"What immediate actions should a pilot take if Carbon Monoxide (CO) poisoning is suspected?", a:"The pilot should immediately turn off all heating sources, increase cabin ventilation by opening windows or vents, descend to a lower altitude if possible, and use supplemental oxygen if available. The flight should be terminated as soon as practicable.", cat:"Human Factors"},
+{q:"Explain the concept of \"get-there-itis\" and how it impacts pilot decision making.", a:"\"Get-there-itis\" is a form of external pressure, often self-induced, where a pilot is fixated on reaching their destination, regardless of deteriorating conditions. It severely impairs judgment by causing the pilot to ignore or downplay significant risks, such as bad weather or a developing mechanical issue, leading them to continue a flight that should be diverted or canceled.", cat:"Human Factors"},
+{q:"What are the 5 P's in the 5P Check, and when is it typically used?", a:"The 5P Check is a practical risk management tool used to evaluate key variables at critical points in a flight (pre-takeoff, top-of-descent, etc.).", cat:"Human Factors"},
+{q:"*   **The Programming**: The state of avionics and automation (GPS, autopilot, etc.).", a:"CAT: Human Factors", cat:"Human Factors"},
+{q:"What are the specific criteria for the issuance of an AIRMET Sierra?", a:"AIRMET Sierra (IFR) is issued for widespread IFR conditions or extensive mountain obscuration. The specific criteria are: ceilings less than 1,000 feet and/or visibility less than 3 statute miles affecting an area of at least 3,000 square miles.", cat:"Weather"},
+{q:"What are the specific criteria for the issuance of an AIRMET Tango?", a:"AIRMET Tango (Turbulence) is issued for moderate turbulence, sustained surface winds of 30 knots or greater, and/or non-convective low-level wind shear.", cat:"Weather"},
+{q:"What are the specific criteria for the issuance of an AIRMET Zulu?", a:"AIRMET Zulu (Icing) is issued for moderate icing and provides freezing level heights. It covers an area of at least 3,000 square miles where moderate icing is occurring or is forecast to occur.", cat:"Weather"},
+{q:"What are the four main phenomena that will always trigger the issuance of a Convective SIGMET (WST)?", a:"1. A line of thunderstorms at least 60 miles long with thunderstorms affecting 40% of its length. 2. An area of thunderstorms affecting at least 40% of a 3,000 square-mile area. 3. Embedded or severe thunderstorms expected to persist for more than 30 minutes. 4. Any of the following severe weather events: Tornadoes, hail ≥ 3/4 inch in diameter, or surface wind gusts ≥ 50 knots.", cat:"Weather"},
+{q:"A Convective SIGMET is issued for severe thunderstorms. What are the three specific weather thresholds that define a \"severe\" thunderstorm?", a:"A thunderstorm is classified as severe if it produces any of the following: 1. Surface wind gusts of 50 knots or greater. 2. Hail at the surface of 3/4 inch in diameter or greater. 3. A tornado.", cat:"Weather"},
+{q:"Describe the Cumulus Stage of a thunderstorm.", a:"The Cumulus Stage is the initial or building stage. It is characterized by continuous updrafts, which lift moist air and cause the cloud to grow vertically. There is no precipitation during this stage. It typically lasts about 15 minutes.", cat:"Weather"},
+{q:"Describe the Mature Stage of a thunderstorm.", a:"The Mature Stage is the most intense and hazardous phase. It begins when precipitation starts to fall from the cloud base, initiating downdrafts. This stage contains both strong updrafts and downdrafts, resulting in severe turbulence, lightning, hail, and heavy rain. The anvil top often forms during this stage.", cat:"Weather"},
+{q:"Describe the Dissipating Stage of a thunderstorm.", a:"The Dissipating Stage is characterized by dominant downdrafts. The storm is \"raining itself out,\" and the downdrafts cut off the supply of warm, moist air that fuels the updrafts. The storm's intensity rapidly decreases, though hazards like gust fronts and lightning can still exist.", cat:"Weather"},
+{q:"What is Clear Icing, how does it form, and what are its characteristics?", a:"Clear ice forms when large, supercooled water droplets strike an aircraft surface and freeze slowly, typically in a temperature range of 0°C to -10°C. It is a heavy, solid, and transparent sheet of ice that is difficult to see and remove. It conforms to the shape of the airfoil and can form \"horns\" that severely disrupt airflow.", cat:"Weather"},
+{q:"What is Rime Icing, how does it form, and what are its characteristics?", a:"Rime ice forms when small, supercooled water droplets freeze instantly upon contact with an aircraft surface, typically at colder temperatures (-15°C to -20°C). It is rough, milky-white, and opaque because it traps air bubbles. It is lighter than clear ice but its irregular shape is very disruptive to the smooth flow of air.", cat:"Weather"},
+{q:"What is Mixed Icing?", a:"Mixed ice is a combination of clear and rime ice. It forms when both large and small supercooled water droplets are present, typically in a temperature range of -10°C to -15°C. It has the characteristics of both types, being hard, rough, and heavy, and can accumulate rapidly.", cat:"Weather"},
+{q:"What is Supercooled Large Droplet (SLD) icing and why is it so dangerous?", a:"SLD icing involves water droplets larger than 50 micrometers that remain liquid at temperatures below freezing. Due to their mass, they can flow back along the wing surface behind the protected de-icing equipment before freezing. This creates a ridge of ice where it cannot be removed, leading to severe and often unrecoverable performance degradation.", cat:"Weather"},
+{q:"What is the rule-of-thumb formula for calculating Density Altitude?", a:"Density Altitude = Pressure Altitude + [120 x (OAT°C - ISA Temp°C)]. For every 1°C deviation from the International Standard Atmosphere (ISA) temperature for a given altitude, the density altitude changes by 120 feet in the same direction.", cat:"Weather"},
+{q:"You are at an airport with a pressure altitude of 4,000 ft and the OAT is 27°C. Calculate the approximate Density Altitude.", a:"1. Find ISA temp at 4,000 ft: ISA at sea level is 15°C. Lapse rate is -2°C per 1,000 ft. So, 15 - (2*4) = 7°C. 2. Find the temperature deviation: OAT (27°C) - ISA (7°C) = +20°C. 3. Apply the formula: DA = 4,000 ft + (120 * 20) = 4,000 + 2,400 = 6,400 ft.", cat:"Weather"},
+{q:"What are three primary visual indicators of mountain wave activity?", a:"1. Lenticular clouds: Stationary, lens-shaped clouds that form over the crests of the waves. 2. Rotor clouds (or roll clouds): Turbulent, ragged clouds that form at a lower altitude in the lee of the mountain, indicating the presence of a dangerous rotor. 3. Cap clouds: A stationary cloud that forms directly over the mountain peak.", cat:"Weather"},
+{q:"In a METAR, what is the specific difference between the codes TS and VCTS?", a:"TS (Thunderstorm) indicates a thunderstorm is occurring *at* the airport, defined as within 5 statute miles of the observation point. VCTS (Thunderstorm in the Vicinity) indicates a thunderstorm is occurring between 5 and 10 statute miles of the observation point.", cat:"Weather"},
+{q:"In a METAR, what amount of sky coverage (in oktas or eighths) is indicated by FEW and SCT?", a:"FEW (Few) indicates 1/8 to 2/8 of the sky is covered. SCT (Scattered) indicates 3/8 to 4/8 of the sky is covered. Neither of these layers constitutes a ceiling.", cat:"Weather"},
+{q:"In a METAR, what amount of sky coverage (in oktas or eighths) is indicated by BKN and OVC?", a:"BKN (Broken) indicates 5/8 to 7/8 of the sky is covered. OVC (Overcast) indicates 8/8 (full) sky coverage.", cat:"Weather"},
+{q:"What is the official definition of a \"ceiling\" in an aviation weather report?", a:"A ceiling is the height above ground level (AGL) of the lowest layer of clouds that is reported as either Broken (BKN) or Overcast (OVC). It can also be the vertical visibility (VV) into an obscuring phenomenon like fog or smoke.", cat:"Weather"},
+{q:"You see the following in a METAR: \"SCT025 BKN040 OVC080\". What is the reported ceiling?", a:"The ceiling is 4,000 feet AGL. The ceiling is the first layer of clouds reported as Broken (BKN) or Overcast (OVC). The Scattered layer at 2,500 feet does not constitute a ceiling.", cat:"Weather"},
+{q:"What is wind shear, and where is it most hazardous?", a:"Wind shear is a sudden change in wind speed and/or direction over a short distance, either vertically or horizontally. It is particularly hazardous at low altitudes during takeoff and landing, as the aircraft has less altitude and airspeed to recover from a sudden performance-degrading shear.", cat:"Weather"},
+{q:"List four common sources of low-level wind shear.", a:"1. Frontal Systems: Particularly fast-moving cold fronts where dense, cold air lifts warmer air abruptly. 2. Thunderstorms: Microbursts (intense, localized downdrafts) are a severe form of thunderstorm-related wind shear. 3. Temperature Inversions: A stable layer of cold air near the surface with warmer, faster-moving air above it. 4. Surface Obstructions: Buildings, trees, and terrain can create significant mechanical turbulence and shear.", cat:"Weather"},
+{q:"What is a microburst and what are its characteristics?", a:"A microburst is a powerful, localized column of sinking air (downdraft) within a thunderstorm that, upon hitting the ground, spreads out in all directions. It is typically less than 2.5 miles in diameter and can produce downdrafts in excess of 6,000 feet per minute. The outflow can create dangerous horizontal wind shear and a rapid change from headwind to tailwind.", cat:"Weather"},
+{q:"Besides thunderstorms, what is a primary source of wind shear at high altitudes?", a:"The Jet Stream. Significant wind shear can be found in the areas surrounding the jet stream core, both vertically and horizontally. This shear is a common cause of Clear Air Turbulence (CAT).", cat:"Weather"},
+{q:"What is Clear Air Turbulence (CAT) and where is it most frequently encountered?", a:"CAT is moderate to severe turbulence that occurs in cloudless skies, making it impossible to detect visually. It is most frequently encountered at high altitudes (above 15,000 ft AGL) and is commonly associated with the strong wind shear found near the boundaries of the jet stream.", cat:"Weather"},
+{q:"What are the dimensions, operating rules, and VFR weather minimums for Class A airspace?", a:"**Dimensions:** 18,000' MSL up to and including FL600.", cat:"Airspace"},
+{q:"**VFR Weather Minimums:** Not Applicable. VFR flight is prohibited.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the specific pilot, aircraft, and clearance requirements to enter Class B airspace?", a:"**Pilot:** At least a Private Pilot Certificate. A student pilot may operate with a specific logbook endorsement for that Class B airspace.", cat:"Airspace"},
+{q:"**Clearance:** The pilot must receive an explicit ATC clearance prior to entry, typically \"Cleared into the Class Bravo airspace.\" Simply establishing two-way communication is not sufficient.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the VFR weather minimums and the speed limits specifically associated with Class B airspace?", a:"**VFR Weather Minimums:** 3 statute miles visibility and remain Clear of Clouds.", cat:"Airspace"},
+{q:"**Speed Limits:** There is no specific speed limit *within* Class B, but the general limit of 250 KIAS below 10,000' MSL applies. The speed limit *underneath a Class B shelf* or in a VFR corridor through Class B is 200 KIAS.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the typical dimensions, equipment requirements, and entry procedures for Class C airspace?", a:"**Dimensions:** Typically a 5 NM radius core from the surface to 4,000' AGL, and a 10 NM radius shelf from 1,200' AGL to 4,000' AGL. An outer area extends to 20 NM.", cat:"Airspace"},
+{q:"**Entry Procedure:** Establish two-way radio communication with the controlling ATC facility prior to entering. The controller must respond with your aircraft's callsign. A specific clearance is not required.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the VFR weather minimums for Class C airspace?", a:"**3-152 Rule:**", cat:"Airspace"},
+{q:"- **2,000** feet horizontal from the clouds.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the typical dimensions, equipment requirements, and entry procedures for Class D airspace?", a:"**Dimensions:** Generally a 4 NM radius cylinder extending from the surface up to 2,500' AGL.", cat:"Airspace"},
+{q:"**Entry Procedure:** Establish two-way radio communication with the control tower before entering. Hearing your full callsign back from the controller confirms communication has been established.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the VFR weather minimums for Class D airspace?", a:"**3-152 Rule:**", cat:"Airspace"},
+{q:"- **2,000** feet horizontal from the clouds.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the VFR weather minimums for Class E airspace *below* 10,000' MSL?", a:"**3-152 Rule:**", cat:"Airspace"},
+{q:"- **2,000** feet horizontal from the clouds.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the VFR weather minimums for Class E airspace *at or above* 10,000' MSL?", a:"**5-111 Rule:**", cat:"Airspace"},
+{q:"- **1** statute mile horizontal from the clouds.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"Class E airspace can begin at various altitudes. Name four common starting altitudes for Class E.", a:"1. **Surface:** Depicted by a dashed magenta line around an airport.", cat:"Airspace"},
+{q:"4. **14,500' MSL:** The altitude where Class E resumes above Class G, extending up to but not including 18,000' MSL.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the VFR weather minimums for Class G airspace at or below 1,200' AGL?", a:"**Day:** 1 statute mile visibility and Clear of Clouds.", cat:"Airspace"},
+{q:"**Night:** 3 statute miles visibility, 1,000' above, 500' below, and 2,000' horizontal from clouds (3-152).", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the VFR weather minimums for Class G airspace *above* 1,200' AGL but *below* 10,000' MSL?", a:"**Day:** 1 statute mile visibility, 1,000' above, 500' below, and 2,000' horizontal from clouds.", cat:"Airspace"},
+{q:"**Night:** 3 statute miles visibility, 1,000' above, 500' below, and 2,000' horizontal from clouds (3-152).", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the VFR weather minimums for Class G airspace at or above 10,000' MSL?", a:"**5-111 Rule:**", cat:"Airspace"},
+{q:"- **1** statute mile horizontal from the clouds.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"State the VFR Cruising Altitude rule (FAR 91.159) for flights above 3,000' AGL.", a:"When operating on a magnetic course of **0 to 179 degrees (Easterly)**, fly at **Odd** thousands MSL + 500 feet (e.g., 3,500', 5,500').", cat:"Airspace"},
+{q:"When operating on a magnetic course of **180 to 359 degrees (Westerly)**, fly at **Even** thousands MSL + 500 feet (e.g., 4,500', 6,500').", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the primary aircraft speed limits defined in FAR 91.117?", a:"1. **Below 10,000' MSL:** 250 knots IAS.", cat:"Airspace"},
+{q:"4. **Underneath Class B airspace or in a VFR corridor through Class B:** 200 knots IAS.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"Describe a Prohibited Area and a Restricted Area. What are the key operational differences?", a:"**Prohibited Area (P-###):** Airspace where flight is absolutely prohibited for national security reasons (e.g., The White House). Entry is never permitted.", cat:"Airspace"},
+{q:"**Restricted Area (R-###):** Airspace where flight is not wholly prohibited but is subject to restrictions. Contains unusual, often invisible hazards like artillery firing or aerial gunnery. Entry is only permitted if the area is not active or with permission from the controlling agency.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"Describe a Warning Area and a Military Operations Area (MOA). How should a VFR pilot operate in them?", a:"**Warning Area (W-###):** Airspace extending 3 NM outward from the U.S. coast containing activity that may be hazardous to non-participating aircraft. It is international airspace, so the U.S. can only \"warn\" pilots, not restrict them. VFR flight is permitted at the pilot's own risk.", cat:"Airspace"},
+{q:"**MOA:** Airspace established to separate certain military training activities from IFR traffic. VFR flight is permitted, but pilots should exercise extreme caution as military aircraft may be performing abrupt maneuvers at high speeds. Contacting the controlling agency for traffic advisories is highly recommended.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"Describe an Alert Area and a Controlled Firing Area (CFA).", a:"**Alert Area (A-###):** Depicted on charts to inform pilots of a high volume of pilot training or an unusual type of aerial activity. VFR flight is permitted, and all pilots are equally responsible for collision avoidance.", cat:"Airspace"},
+{q:"**Controlled Firing Area (CFA):** Contains activities (like ordnance disposal) that could be hazardous. Activities are suspended immediately when a non-participating aircraft is spotted via radar or spotters. CFAs are not depicted on aeronautical charts.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the common reasons for the issuance of a Temporary Flight Restriction (TFR), and where can a pilot find information about active TFRs?", a:"**Reasons for TFRs:**", cat:"Airspace"},
+{q:"**Information Source:** Flight Service Station (FSS) briefings, the FAA's TFR website (tfr.faa.gov), and Notices to Air Missions (NOTAMs).", a:"CAT: Airspace", cat:"Airspace"},
+{q:"According to FAR 91.215, when is a Mode C transponder required for VFR flight?", a:"A Mode C transponder is required:", cat:"Airspace"},
+{q:"4. In all airspace at and above 10,000' MSL, excluding airspace at and below 2,500' AGL.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What are the general airspace requirements for ADS-B Out equipment according to FAR 91.225?", a:"ADS-B Out is required in any airspace that requires a Mode C transponder. Specifically:", cat:"Airspace"},
+{q:"- In Class E airspace over the Gulf of Mexico at and above 3,000' MSL within 12 NM of the U.S. coast.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What is Special VFR (SVFR) and what are the minimums and requirements to obtain it?", a:"Special VFR is an ATC authorization allowing a VFR pilot to operate within the surface areas of Class B, C, D, or E airspace when weather is below standard VFR minimums.", cat:"Airspace"},
+{q:"- For night SVFR, the pilot must be instrument-rated and the aircraft must be IFR-equipped.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"What is a TRSA (Terminal Radar Service Area) and is participation mandatory for VFR aircraft?", a:"A TRSA is an area where participating VFR aircraft receive radar services (sequencing, separation) to a degree that is below Class C standards but above basic radar service. TRSAs are depicted with solid black lines on sectional charts. Participation by VFR aircraft is voluntary but highly encouraged for safety.", cat:"Airspace"},
+{q:"You are flying VFR at 11,500' MSL on a magnetic course of 270°. What are your VFR weather minimums and equipment requirements?", a:"**Cruising Altitude:** Even thousands + 500' (e.g., 10,500', 12,500') is required. 11,500' is not a valid VFR cruising altitude for a westerly course.", cat:"Airspace"},
+{q:"**Equipment:** A Mode C transponder and ADS-B Out are required, as you are operating above 10,000' MSL.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"You are departing a non-towered airport that underlies a Class B shelf, which begins at 3,000' MSL. The airport is within the 30 NM Mode C Veil. What airspace are you in on the ground, and what equipment is required to be operating before takeoff?", a:"**Airspace on Ground:** You are in Class G airspace.", cat:"Airspace"},
+{q:"**Equipment:** Because you are within the 30 NM Mode C Veil, your Mode C transponder and ADS-B Out must be on and operating before you depart, even while in the Class G airspace on the surface. You must also remain below the 200 KIAS speed limit while operating under the Class B shelf.", a:"CAT: Airspace", cat:"Airspace"},
+{q:"**Q:** Describe the relationship between the four forces of flight in unaccelerated, straight-and-level flight.", a:"**A:** In unaccelerated, straight-and-level flight, the four forces are in a state of equilibrium. Lift is equal to and acts opposite of Weight. Thrust is equal to and acts opposite of Drag. \"Unaccelerated\" means there is no change in speed or direction.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** How do the four forces relate in a constant-airspeed climb?", a:"**A:** In a constant-airspeed climb, the forces are not in equilibrium relative to the flight path.", cat:"Aerodynamics"},
+{q:"2.  **Thrust is greater than Drag:** Excess thrust is required to overcome the rearward component of weight and maintain a constant climb speed.", a:"**CAT:** Aerodynamics", cat:"Aerodynamics"},
+{q:"**Q:** What is parasite drag, and what are its three main components?", a:"**A:** Parasite drag is all drag not associated with the production of lift. It increases as the square of the airspeed. Its three components are:", cat:"Aerodynamics"},
+{q:"3.  **Interference Drag:** Caused by the mixing of airflows at the intersection of aircraft components, such as the wing root and fuselage.", a:"**CAT:** Aerodynamics", cat:"Aerodynamics"},
+{q:"**Q:** What is induced drag, and how does it vary with airspeed?", a:"**A:** Induced drag is a byproduct of lift. It is caused by the redirection of the airflow due to wingtip vortices, which tilts the total lift vector rearward. Induced drag is greatest at low airspeeds and high angles of attack. It is inversely proportional to the square of the airspeed.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** Describe the aircraft's total drag curve.", a:"**A:** The total drag curve is a graphical representation of total drag versus airspeed. It is the sum of parasite drag and induced drag. The curve is U-shaped, with induced drag being dominant at low speeds and parasite drag being dominant at high speeds. The lowest point on the total drag curve represents the minimum total drag.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** What is L/D Max, and what key performance speed does it correspond to?", a:"**A:** L/D Max is the maximum lift-to-drag ratio. It is the point on the total drag curve where total drag is at its minimum. Aerodynamically, this is the aircraft's most efficient angle of attack. The airspeed at which L/D Max occurs is the aircraft's best glide speed, providing the maximum gliding distance for a given altitude loss.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** How does a change in aircraft weight affect the L/D Max airspeed and the actual L/D ratio?", a:"**A:**", cat:"Aerodynamics"},
+{q:"*   **Ratio/Angle:** The L/D Max ratio itself (and thus the best glide angle) is not affected by weight. A heavier aircraft will simply descend along that same glide path at a higher airspeed.", a:"**CAT:** Aerodynamics", cat:"Aerodynamics"},
+{q:"**Q:** What is the formula for calculating load factor in a coordinated, constant-altitude turn?", a:"**A:** The formula is: Load Factor (G) = 1 / cos(bank angle). This formula shows that as the bank angle increases, the cosine of the angle decreases, causing the load factor to increase exponentially.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** What is the load factor (in Gs) for a coordinated, constant-altitude turn at a 30° bank?", a:"**A:** 1.15 Gs. (1 / cos(30°) = 1 / 0.866 ≈ 1.15)", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** What is the load factor (in Gs) for a coordinated, constant-altitude turn at a 45° bank?", a:"**A:** 1.41 Gs. (1 / cos(45°) = 1 / 0.707 ≈ 1.41)", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** What is the load factor (in Gs) for a coordinated, constant-altitude turn at a 60° bank?", a:"**A:** 2.0 Gs. (1 / cos(60°) = 1 / 0.5 = 2.0)", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** What is the load factor (in Gs) for a coordinated, constant-altitude turn at an 80° bank?", a:"**A:** 5.76 Gs. (1 / cos(80°) = 1 / 0.174 ≈ 5.76)", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** Explain the relationship between stall speed and load factor.", a:"**A:** An aircraft's stall speed increases in proportion to the square root of the load factor. The formula is: Vs (new) = Vs (1G) * √Load Factor. This is because stalling is dependent only on exceeding the critical angle of attack. When under a higher load factor, more lift is required, which necessitates a higher airspeed to generate that lift without exceeding the critical AOA.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** If your aircraft's 1G stall speed (Vs) is 60 knots, what is its stall speed in a 60° level bank turn?", a:"**A:** Approximately 85 knots.", cat:"Aerodynamics"},
+{q:"3.  New stall speed = 60 knots * 1.414 = 84.84 knots.", a:"**CAT:** Aerodynamics", cat:"Aerodynamics"},
+{q:"**Q:** Define Maneuvering Speed (Va).", a:"**A:** Maneuvering Speed (Va) is the maximum speed at which full, abrupt control inputs can be applied without causing structural damage. At or below Va, the aircraft will stall before the limit load factor is exceeded. Above Va, the aircraft is capable of exceeding its structural limits before it stalls.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** How and why does maneuvering speed (Va) change with aircraft weight?", a:"**A:** Maneuvering speed (Va) decreases as aircraft weight decreases. This is because a lighter aircraft is more easily accelerated by aerodynamic forces (it has less inertia). Therefore, it will reach its limit load factor at a lower airspeed compared to when it is heavier.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** What two conditions are required for an aircraft to enter a spin?", a:"**A:** A spin requires two simultaneous conditions:", cat:"Aerodynamics"},
+{q:"2.  **Yaw:** The aircraft must be in a state of uncoordinated flight (yaw). This causes one wing to be more stalled than the other, leading to autorotation.", a:"**CAT:** Aerodynamics", cat:"Aerodynamics"},
+{q:"**Q:** Describe the PARE spin recovery procedure.", a:"**A:** PARE is the standard acronym for spin recovery:", cat:"Aerodynamics"},
+{q:"Hold these inputs until rotation stops, then neutralize rudder and recover from the ensuing dive.", a:"**CAT:** Aerodynamics", cat:"Aerodynamics"},
+{q:"**Q:** What is ground effect, and what is its primary aerodynamic cause?", a:"**A:** Ground effect is the condition of improved aircraft performance (increased lift, decreased induced drag) when operating very close to the ground, typically within one wingspan. It is caused by the ground's interference with the formation of wingtip vortices. This reduces the downwash angle and tilts the lift vector more vertically, decreasing induced drag.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** What are the hazards of ground effect during takeoff and landing?", a:"**A:**", cat:"Aerodynamics"},
+{q:"*   **Landing:** The reduction in drag can cause the aircraft to \"float\" down the runway, potentially leading to a long landing or an overshoot.", a:"**CAT:** Aerodynamics", cat:"Aerodynamics"},
+{q:"**Q:** Explain P-Factor (Asymmetric Propeller Loading).", a:"**A:** P-Factor is a left-turning tendency most pronounced at high power settings and high angles of attack (e.g., takeoff and slow flight). The descending propeller blade (on the right side for a clockwise-rotating prop) has a higher effective angle of attack than the ascending blade on the left. This creates more thrust on the right side of the propeller disc, causing the aircraft to yaw to the left.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** Explain the 'Torque' effect as a left-turning tendency.", a:"**A:** Based on Newton's Third Law (for every action, there is an equal and opposite reaction), the clockwise rotation of the engine and propeller (as seen from the cockpit) creates an equal and opposite counter-clockwise rolling force on the airframe. This rolling tendency to the left is most noticeable at high power and low airspeed.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** Explain the 'Spiraling Slipstream' effect.", a:"**A:** The propeller imparts a high-speed, corkscrewing rotation to the slipstream. This spiraling airflow travels along the fuselage and strikes the left side of the vertical stabilizer. This pushes the tail to the right and, consequently, the nose of the aircraft to the left. It is most prominent at high power and low airspeed.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** Explain 'Gyroscopic Precession' as it applies to a tailwheel aircraft.", a:"**A:** The spinning propeller acts like a gyroscope. Gyroscopic precession states that a force applied to a rotating disc is felt 90 degrees in the direction of rotation. In a tailwheel aircraft during the takeoff roll, as the pilot raises the tail, a pitching force is applied to the top of the propeller disc. This force is felt 90 degrees later (to the right side of the disc), creating a strong yaw to the left.", cat:"**CAT:** Aerodynamics"},
+{q:"**Q:** Describe the proper procedure for wake turbulence avoidance when landing behind a large aircraft.", a:"**A:** When landing behind a large aircraft, plan your approach to stay above its flight path. Touch down beyond the point where the preceding aircraft's wheels touched down. Wingtip vortices sink and drift with the wind, so staying above and landing beyond its touchdown point ensures you remain clear of the wake.", cat:"**CAT:** Aerodynamics"},
+{q:"What is the total flight time required for a Commercial Pilot Certificate (Airplane Single-Engine) under Part 61?", a:"250 hours.", cat:"Regulations"},
+{q:"What is the minimum Pilot in Command (PIC) time required for a commercial certificate, and how much must be in airplanes?", a:"100 hours total PIC time, with at least 50 hours in airplanes.", cat:"Regulations"},
+{q:"What is the minimum PIC cross-country time required for a commercial certificate?", a:"50 hours in airplanes.", cat:"Regulations"},
+{q:"How many hours of instrument training are required for a commercial certificate under FAR 61.129?", a:"10 hours, of which at least 5 hours must be in a single-engine airplane.", cat:"Regulations"},
+{q:"How many hours of training are required in a complex airplane or a Technically Advanced Airplane (TAA) for a commercial certificate?", a:"10 hours.", cat:"Regulations"},
+{q:"What are the requirements for the day VFR cross-country training flight for a commercial certificate?", a:"One 2-hour cross-country flight in a single-engine airplane in daytime conditions, consisting of a total straight-line distance of more than 100 NM from the original point of departure.", cat:"Regulations"},
+{q:"What are the requirements for the night VFR cross-country training flight for a commercial certificate?", a:"One 2-hour cross-country flight in a single-engine airplane in nighttime conditions, consisting of a total straight-line distance of more than 100 NM from the original point of departure.", cat:"Regulations"},
+{q:"What are the requirements for the solo or PIC commercial cross-country flight under 61.129(a)(4)?", a:"One cross-country flight of at least 300 NM total distance, with landings at a minimum of three points, one of which is a straight-line distance of at least 250 NM from the original departure point.", cat:"Regulations"},
+{q:"What is the primary privilege granted by a commercial pilot certificate according to FAR 61.133?", a:"To act as pilot in command of an aircraft carrying persons or property for compensation or hire.", cat:"Regulations"},
+{q:"What is a key limitation on a commercial pilot operating for compensation or hire?", a:"The pilot must be qualified for the operation under the specific FAR part that governs the operation (e.g., Part 135, 121); they cannot simply act as a common carrier on their own.", cat:"Regulations"},
+{q:"What flight limitation is placed on a commercial pilot who does not hold an instrument rating?", a:"They are prohibited from carrying passengers for hire on cross-country flights in excess of 50 nautical miles or at night.", cat:"Regulations"},
+{q:"What is the minimum class of medical certificate required to exercise commercial pilot privileges?", a:"A Second-Class Medical Certificate.", cat:"Regulations"},
+{q:"For a pilot under age 40, what is the duration of a First-Class Medical Certificate when exercising Airline Transport Pilot (ATP) privileges?", a:"12 calendar months.", cat:"Regulations"},
+{q:"For a pilot age 40 or over, what is the duration of a First-Class Medical Certificate when exercising Airline Transport Pilot (ATP) privileges?", a:"6 calendar months.", cat:"Regulations"},
+{q:"For a pilot of any age, what is the duration of a Second-Class Medical Certificate when exercising commercial pilot privileges?", a:"12 calendar months.", cat:"Regulations"},
+{q:"For a pilot under age 40, what is the duration of a Third-Class Medical Certificate?", a:"60 calendar months.", cat:"Regulations"},
+{q:"For a pilot age 40 or over, what is the duration of a Third-Class Medical Certificate?", a:"24 calendar months.", cat:"Regulations"},
+{q:"What equipment is required for VFR Day flight per FAR 91.205? (ATOMATOFLAMES)", a:"Airspeed indicator, Tachometer, Oil pressure gauge, Manifold pressure gauge, Altimeter, Temperature gauge (liquid-cooled), Oil temp gauge (air-cooled), Fuel gauge, Landing gear indicator, Anti-collision lights, Magnetic compass, ELT, Seat belts.", cat:"Regulations"},
+{q:"What additional equipment is required for VFR Night flight per FAR 91.205? (FLAPS)", a:"Fuses (spares), Landing light (if for hire), Anti-collision lights, Position lights (nav lights), Source of power.", cat:"Regulations"},
+{q:"For an aircraft without an MEL, what is the first step in FAR 91.213 to determine if you can fly with inoperative equipment?", a:"Determine if the equipment is required by: 1. VFR-day type certificate, 2. Kinds of Operations Equipment List (KOEL), 3. FAR 91.205, or 4. an Airworthiness Directive (AD).", cat:"Regulations"},
+{q:"According to FAR 91.213, if inoperative equipment is not required, what must the PIC determine?", a:"The pilot-in-command must determine if the inoperative equipment constitutes a hazard to flight.", cat:"Regulations"},
+{q:"Per FAR 91.213, if a flight can be safely made with inoperative equipment, what final actions must be taken before flight?", a:"The inoperative equipment must be removed from the aircraft or deactivated, and placarded \"Inoperative.\"", cat:"Regulations"},
+{q:"Under NTSB Part 830, what defines an \"aircraft accident\" requiring immediate notification?", a:"An occurrence where any person suffers death or serious injury, or in which the aircraft receives substantial damage.", cat:"Regulations"},
+{q:"Besides an accident, name three events that require immediate notification to the NTSB under Part 830.", a:"In-flight fire, flight control system malfunction or failure, an overdue aircraft believed to be in an accident, or an in-flight collision.", cat:"Regulations"},
+{q:"What is the definition of \"substantial damage\" under NTSB Part 830?", a:"Damage or failure which adversely affects the structural strength, performance, or flight characteristics of the aircraft, and which would normally require major repair or replacement.", cat:"Regulations"},
+];
+
+// ============================================================
+// APP STATE
+// ============================================================
+const CATS = [...new Set(CARDS.map(c => c.cat))];
+let session = [];
+let sessionIdx = 0;
+let sessionGot = 0;
+let sessionTotal = 0;
+let currentCat = 'All';
+let isFlipped = false;
+let touchStartX = 0, touchStartY = 0;
+let mastered = JSON.parse(localStorage.getItem('mastered') || '{}');
+
+function getMasteredCount(cat) {
+  if (cat === 'All') return Object.keys(mastered).length;
+  return CARDS.filter(c => c.cat === cat && mastered[CARDS.indexOf(c)]).length;
+}
+
+function getCatCards(cat) {
+  if (cat === 'All') return CARDS.map((c,i) => ({...c, id:i}));
+  return CARDS.map((c,i) => ({...c,id:i})).filter(c => c.cat === cat);
+}
+
+function updateStats() {
+  const total = CARDS.length;
+  const m = Object.keys(mastered).length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-mastered').textContent = m;
+  document.getElementById('stat-pct').textContent = Math.round(m/total*100) + '%';
+}
+
+function renderHome() {
+  updateStats();
+  const grid = document.getElementById('cat-grid');
+  const icons = { 'Maneuvers':'✈️', 'SR22T G6 Systems':'⚙️', 'Regulations':'📋', 'Airspace':'🗺️', 'Weather':'⛅', 'Aerodynamics':'🔄', 'Systems':'🔧', 'Human Factors':'🧠' };
+  grid.innerHTML = CATS.map(cat => {
+    const all = getCatCards(cat).length;
+    const m = getMasteredCount(cat);
+    const masClass = m === all ? 'mastered' : '';
+    return `<div class="cat-btn ${masClass}" onclick="startSession('${cat}')">
+      <div class="cat-icon">${icons[cat]||'📚'}</div>
+      <div class="cat-name">${cat}</div>
+      <div class="cat-count">${m}/${all} mastered</div>
+    </div>`;
+  }).join('');
+}
+
+function startSession(cat) {
+  currentCat = cat;
+  const cards = getCatCards(cat).filter(c => !mastered[c.id]);
+  if (cards.length === 0) {
+    alert('All cards in this category are mastered! Reset progress to study again.');
+    return;
+  }
+  // Shuffle
+  session = cards.sort(() => Math.random() - 0.5);
+  sessionIdx = 0;
+  sessionGot = 0;
+  sessionTotal = session.length;
+  showStudy();
+  renderCard();
+}
+
+function showStudy() {
+  document.getElementById('home').style.display = 'none';
+  document.getElementById('end').style.display = 'none';
+  const s = document.getElementById('study');
+  s.style.display = 'flex';
+  document.getElementById('study-cat-label').textContent = currentCat;
+}
+
+function renderCard() {
+  if (sessionIdx >= session.length) {
+    showEnd();
+    return;
+  }
+  const card = session[sessionIdx];
+  document.getElementById('card-q').textContent = card.q;
+  document.getElementById('card-a').textContent = card.a;
+  document.getElementById('study-count-label').textContent = `${sessionIdx + 1} / ${session.length}`;
+  const pct = (sessionIdx / session.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  // Reset flip
+  isFlipped = false;
+  document.getElementById('card').classList.remove('flipped');
+  document.getElementById('tap-hint').textContent = 'Tap card to reveal answer';
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('card').classList.toggle('flipped', isFlipped);
+  document.getElementById('tap-hint').textContent = isFlipped ? 'Swipe right = Got it · Swipe left = Still learning' : 'Tap card to reveal answer';
+}
+
+function markGot() {
+  if (!isFlipped) { flipCard(); return; }
+  mastered[session[sessionIdx].id] = true;
+  localStorage.setItem('mastered', JSON.stringify(mastered));
+  sessionGot++;
+  const el = document.getElementById('card');
+  el.classList.add('flash-green');
+  setTimeout(() => { el.classList.remove('flash-green'); sessionIdx++; renderCard(); }, 300);
+}
+
+function markLearning() {
+  if (!isFlipped) { flipCard(); return; }
+  // Put card back at random position later in deck
+  const card = session.splice(sessionIdx, 1)[0];
+  const insertAt = sessionIdx + Math.floor(Math.random() * Math.min(5, session.length - sessionIdx)) + 1;
+  session.splice(Math.min(insertAt, session.length), 0, card);
+  const el = document.getElementById('card');
+  el.classList.add('flash-red');
+  setTimeout(() => { el.classList.remove('flash-red'); renderCard(); }, 300);
+}
+
+function showEnd() {
+  document.getElementById('study').style.display = 'none';
+  const e = document.getElementById('end');
+  e.style.display = 'flex';
+  document.getElementById('end-score-num').textContent = sessionGot;
+  document.getElementById('end-score-of').textContent = `of ${sessionTotal} cards mastered this session`;
+  const pct = Math.round(sessionGot / sessionTotal * 100);
+  document.getElementById('end-sub').textContent = pct >= 80 ? '🔥 Great session!' : pct >= 60 ? '💪 Getting there!' : '📖 Keep drilling!';
+  updateStats();
+}
+
+function restartLearning() {
+  startSession(currentCat);
+}
+
+function goHome() {
+  document.getElementById('study').style.display = 'none';
+  document.getElementById('end').style.display = 'none';
+  document.getElementById('home').style.display = 'block';
+  renderHome();
+}
+
+function resetProgress() {
+  if (confirm('Reset ALL progress? This cannot be undone.')) {
+    mastered = {};
+    localStorage.removeItem('mastered');
+    renderHome();
+  }
+}
+
+// Swipe support
+const cardEl = document.getElementById('card');
+cardEl.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; }, {passive:true});
+cardEl.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) {
+    if (dx > 0) markGot();
+    else markLearning();
+  }
+}, {passive:true});
+
+// Keyboard support
+document.addEventListener('keydown', e => {
+  if (document.getElementById('study').style.display === 'none') return;
+  if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); flipCard(); }
+  else if (e.code === 'ArrowRight') markGot();
+  else if (e.code === 'ArrowLeft') markLearning();
+});
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// Init
+renderHome();
+</script>
+</body>
+</html>
